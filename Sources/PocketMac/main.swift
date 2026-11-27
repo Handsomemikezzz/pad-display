@@ -1,7 +1,7 @@
-// Pocket Mac：一键创建适合 iPhone 竖屏的虚拟屏并设为主屏，退出手机模式时还原
-// 调试：PocketMac --selftest                         两档预设各进入/临时宽屏/切回/退出一次并校验，退出码 0 = 通过
-//      PocketMac --stress <轮数>                      随机进入/临时宽屏/切换预设/退出，结束后校验已还原
-//      PocketMac --enter <large|standard> [--wide] [--exit-after <秒>]   启动即进入手机模式（配合 kill -9 测试）
+// Pocket Mac：一键创建适配 iPad Air 5 横屏或 iPhone 竖屏的 HiDPI 虚拟屏并设为主屏，退出时还原
+// 调试：PocketMac --selftest                         所有预设各进入/切换备用模式/切回/退出一次并校验，退出码 0 = 通过
+//      PocketMac --stress <轮数>                      随机进入/切换备用模式/切换预设/退出，结束后校验已还原
+//      PocketMac --enter <ipad-native|ipad-more|large|standard> [--alt|--wide] [--exit-after <秒>]   启动即进入虚拟屏（配合 kill -9 测试）
 //      PocketMac --panel-preview                       在当前主屏上依次展开左/右侧浮窗并打印尺寸（不建虚拟屏）
 import AppKit
 import Carbon.HIToolbox
@@ -27,9 +27,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         screen.onChange = { [weak self] in self?.stateChanged() }
         exitPanel.onExit = { [weak self] in self?.screen.exit() }
-        exitPanel.onToggleWide = { [weak self] in
+        exitPanel.onToggleAlternate = { [weak self] in
             guard let self else { return }
-            self.screen.setWide(!self.screen.wide)
+            self.screen.setAlternate(!self.screen.usingAlternate)
         }
         statusBar = StatusBarController(screen: screen)
         installHotkey()
@@ -44,10 +44,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Task { exit(await Diagnostics.stress(screen, rounds: n) ? 0 : 1) }
         } else if let i = args.firstIndex(of: "--enter"), i + 1 < args.count, let p = Preset.named(args[i + 1]) {
             screen.enter(p)
-            if args.contains("--wide") {
+            if args.contains("--alt") || args.contains("--wide") {
                 Task { [screen] in
                     while screen.phase != .active { try? await Task.sleep(nanoseconds: 250_000_000) }
-                    screen.setWide(true)
+                    screen.setAlternate(true)
                 }
             }
             if let j = args.firstIndex(of: "--exit-after"), j + 1 < args.count, let s = Double(args[j + 1]) {
@@ -58,7 +58,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func stateChanged() {
         statusBar?.refresh()
-        exitPanel.update(wide: screen.wide, presetTitle: screen.current?.title ?? "")
+        if let cur = screen.current {
+            exitPanel.update(switchTitle: cur.switchButtonTitle(usingAlternate: screen.usingAlternate))
+        }
         if let id = screen.activeDisplayID { exitPanel.show(on: id) } else { exitPanel.hide() }
     }
 
@@ -92,7 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return .terminateCancel
     }
 
-    /// 全局快捷键 ⌃⌥⌘9：退出手机模式（Carbon 热键，无需任何权限）
+    /// 全局快捷键 ⌃⌥⌘9：退出虚拟屏（Carbon 热键，无需任何权限）
     private func installHotkey() {
         var spec = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
         let me = Unmanaged.passUnretained(self).toOpaque()
@@ -100,7 +102,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let ctx else { return noErr }
             let delegate = Unmanaged<AppDelegate>.fromOpaque(ctx).takeUnretainedValue()
             DispatchQueue.main.async {
-                Log.info("快捷键：退出手机模式")
+                Log.info("快捷键：退出虚拟屏")
                 delegate.screen.exit()
             }
             return noErr
@@ -108,7 +110,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let id = EventHotKeyID(signature: OSType(0x504D_4143), id: 1)  // 'PMAC'
         let err = RegisterEventHotKey(UInt32(kVK_ANSI_9), UInt32(cmdKey | optionKey | controlKey), id,
                                       GetApplicationEventTarget(), 0, &hotKeyRef)
-        Log.info(err == noErr ? "已注册快捷键 ⌃⌥⌘9（退出手机模式）" : "⚠️ 快捷键 ⌃⌥⌘9 注册失败 \(err)")
+        Log.info(err == noErr ? "已注册快捷键 ⌃⌥⌘9（退出虚拟屏）" : "⚠️ 快捷键 ⌃⌥⌘9 注册失败 \(err)")
     }
 
     /// 第一阶段只记录睡眠/唤醒与屏幕变化前后的显示器状态，为第二阶段的处理收集依据

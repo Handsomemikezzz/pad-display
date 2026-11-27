@@ -1,4 +1,4 @@
-// 手机模式虚拟屏：目标状态 + 逐步收敛（执行器源自 UUyc companion 的 DisplayManager，MIT）
+// 虚拟屏状态机：目标状态 + 逐步收敛（执行器源自 UUyc companion 的 DisplayManager，MIT）
 // 调用方只声明「应该是什么样」（desired），执行器一次只做一步拓扑变化，每步之后等待系统稳定再做下一步。
 // 沿用上游实测得出的规则：
 //   - 虚拟屏尚未上线或存活不足 2.5 秒就释放，会让 WindowServer 显示配置卡死 → 释放前必须已上线且存活 ≥ 2.5 秒
@@ -6,7 +6,7 @@
 //   - 事务超时（CGError 1014 / cannotComplete）→ 进入保护状态，不再做任何拓扑变化
 //   - 虚拟屏的模式列表创建后不改（不重新 applySettings）；GUI 主线程不能调 CGCompleteDisplayConfiguration（放 cgQueue）
 // 相对上游的修改：不禁用物理屏；建屏前记录布局；上线超时、设主屏失败都视为失败并清理回干净状态；
-// 每块屏带「预设 + 临时宽屏」两个 HiDPI 模式，用显示配置事务在两者间切换（实测 macOS 26.5 切换后可干净释放）。
+// 每块屏带「预设 + 备用模式（如 iPhone 临时宽屏 / iPad 原生与更多空间互切）」两个 HiDPI 模式，用显示配置事务在两者间切换。
 // 虚拟屏生命周期绑定本进程：进程退出或被杀时系统自动移除虚拟屏，主屏回到物理屏。
 import CGVirtualDisplayBridge
 import CoreGraphics
@@ -28,8 +28,8 @@ final class VirtualScreen {
 
     // 目标状态
     private var desired: Preset?
-    /// 手机模式中临时切到宽屏模式（放得下保存/打开面板）
-    private(set) var wide = false
+    /// 同一块虚拟屏内临时切到备用模式（iPhone 临时宽屏 / iPad 原生↔更多空间）
+    private(set) var usingAlternate = false
     private var shutdownCompletion: (() -> Void)?
 
     // 实际状态
@@ -74,13 +74,16 @@ final class VirtualScreen {
         return (vd != nil || !broken.isEmpty || !savedOrigins.isEmpty || recovering) ? .exiting : .idle
     }
 
-    /// 手机模式已就绪时的虚拟屏
+    /// 虚拟屏已就绪时的显示器 ID
     var activeDisplayID: CGDirectDisplayID? { phase == .active ? vd?.displayID : nil }
 
-    /// 虚拟屏当前实际处于宽屏模式
-    var showingWide: Bool {
-        guard let id = vd?.displayID else { return false }
-        return DisplayConfig.hasMode(id, .wide)
+    /// 当前激活或进入中的设备类型
+    var activeDevice: DeviceKind? { current?.device ?? desired?.device }
+
+    /// 虚拟屏当前实际处于备用模式
+    var showingAlternate: Bool {
+        guard let id = vd?.displayID, let alt = current?.alternate else { return false }
+        return DisplayConfig.hasMode(id, alt)
     }
 
     /// 清理是否已完成（失败状态下用于提示）
@@ -88,14 +91,17 @@ final class VirtualScreen {
 
     var statusText: String {
         switch phase {
-        case .idle: return "手机模式未开启"
-        case .entering: return "正在进入手机模式（\(desired?.title ?? "")）…"
+        case .idle: return "虚拟屏未开启"
+        case .entering: return "正在进入\(desired?.device.modeLabel ?? "虚拟屏")（\(desired?.title ?? "")）…"
         case .active:
-            let title = current?.title ?? ""
-            if wide != showingWide { return wide ? "正在切换到宽屏…" : "正在切回\(title)…" }
-            return showingWide ? "手机模式已开启 · 宽屏 \(Preset.wide.sizeLabel)（临时）"
-                               : "手机模式已开启 · \(title) \(current?.sizeLabel ?? "")"
-        case .exiting: return "正在退出手机模式…"
+            guard let cur = current else { return "虚拟屏已开启" }
+            if usingAlternate != showingAlternate { return "正在切换到\(targetMode(cur).title)…" }
+            if showingAlternate {
+                let suffix = cur.device == .iphone ? "（临时）" : ""
+                return "\(cur.device.modeLabel)已开启 · \(cur.alternate.title) \(cur.alternate.sizeLabel)\(suffix)"
+            }
+            return "\(cur.device.modeLabel)已开启 · \(cur.title) \(cur.sizeLabel)"
+        case .exiting: return current.map { "正在退出\($0.device.modeLabel)…" } ?? "正在退出虚拟屏…"
         case .failed(let why): return "进入失败：\(why)\(isClean ? "（已恢复原桌面）" : "，正在清理…")"
         case .wedged: return "⛔️ 显示服务无响应：请退出 Pocket Mac，必要时注销"
         }
@@ -111,26 +117,26 @@ final class VirtualScreen {
         }
         failure = nil
         desired = preset
-        wide = false
+        usingAlternate = false
         kick()
     }
 
     func exit() {
         desired = nil
-        wide = false
+        usingAlternate = false
         kick()
     }
 
-    /// 手机模式已开启时临时切到宽屏 / 切回预设
-    func setWide(_ on: Bool) {
-        guard phase == .active, on != wide else { return }
-        Log.info(on ? "切换到临时宽屏" : "切回\(current?.title ?? "")")
-        wide = on
+    /// 虚拟屏已开启时在同一块屏上切到备用模式 / 切回初始预设
+    func setAlternate(_ on: Bool) {
+        guard phase == .active, on != usingAlternate, let cur = current else { return }
+        Log.info(on ? "切换到\(cur.alternate.title)（\(cur.alternate.sizeLabel)）" : "切回\(cur.title)（\(cur.sizeLabel)）")
+        usingAlternate = on
         modeTries = 0
         kick()
     }
 
-    private func targetMode(_ want: Preset) -> Preset { wide ? .wide : want }
+    private func targetMode(_ want: Preset) -> Preset { usingAlternate ? want.alternate : want }
 
     /// App 退出前：撤销一切，完成后回调
     func shutdown(completion: @escaping () -> Void) {
@@ -154,7 +160,7 @@ final class VirtualScreen {
             }
         }
         if !savedOrigins.isEmpty {
-            Log.info("发现上次未收尾的手机模式记录，先还原显示器布局")
+            Log.info("发现上次未收尾的虚拟屏记录，先还原显示器布局")
             recovering = true
         }
         kick()
@@ -213,7 +219,7 @@ final class VirtualScreen {
         failureCount += 1
         failure = why
         desired = nil
-        Log.info("❌ \(why)，撤销手机模式")
+        Log.info("❌ \(why)，撤销虚拟屏")
     }
 
     /// 释放前确认每块屏已上线且存活足够久；最多等 8 秒
@@ -310,7 +316,8 @@ final class VirtualScreen {
                 return finish(settle: 0.25)
             }
             let modeOK = DisplayConfig.hasMode(id, want)
-            if DisplayConfig.isMain(id) && modeOK {
+            let layoutOK = DisplayConfig.dockSideOK(id)
+            if DisplayConfig.isMain(id) && modeOK && layoutOK {
                 mainSet = true
                 Log.info("✅ 虚拟屏已就绪：\(DisplayConfig.describe(id))")
                 return
@@ -333,7 +340,7 @@ final class VirtualScreen {
             }
         }
 
-        // 临时宽屏 ↔ 预设：同一块屏只切模式
+        // 同一块屏内模式切换（如 iPhone 临时宽屏 / iPad 原生↔更多空间）
         if let d = vd {
             let id = d.displayID
             let target = targetMode(want)
@@ -346,7 +353,7 @@ final class VirtualScreen {
             }
             guard modeTries < 3 else {
                 Log.info("⚠️ 无法切换到 \(target.title) \(target.sizeLabel)，保持：\(DisplayConfig.describe(id))")
-                wide = showingWide
+                usingAlternate = showingAlternate
                 modeTries = 0
                 return
             }
@@ -362,8 +369,9 @@ final class VirtualScreen {
     // MARK: - 单步操作
 
     private func createDisplay(_ p: Preset) -> Bool {
-        // 帧缓冲按宽屏模式分配，预设模式与宽屏模式同在一块屏上，之后切换只改模式
-        let maxW = max(p.pixelWidth, Preset.wide.pixelWidth), maxH = max(p.pixelHeight, Preset.wide.pixelHeight)
+        // 帧缓冲按预设与备用模式的最大尺寸分配，之后切换只改模式不重建屏
+        let alt = p.alternate
+        let maxW = max(p.pixelWidth, alt.pixelWidth), maxH = max(p.pixelHeight, alt.pixelHeight)
         let desc = CGVirtualDisplayDescriptor()
         desc.name = "Pocket Mac"  // 显示在 UU 的显示屏列表、系统显示器设置中
         desc.maxPixelsWide = UInt32(maxW)
@@ -382,7 +390,8 @@ final class VirtualScreen {
         bornAt[display.displayID] = Date()
         let settings = CGVirtualDisplaySettings()
         settings.hiDPI = true
-        settings.modes = [p, Preset.wide].map {
+        let modes = alt == p ? [p] : [p, alt]
+        settings.modes = modes.map {
             CGVirtualDisplayMode(width: UInt($0.pointWidth), height: UInt($0.pointHeight), refreshRate: 60) as Any
         }
         guard autoreleasepool(invoking: { display.apply(settings) }) else {
@@ -392,7 +401,7 @@ final class VirtualScreen {
         }
         vd = display
         current = p
-        Log.info("✅ 已创建虚拟屏 #\(display.displayID) \(p.title) \(p.sizeLabel)pt / \(p.pixelWidth)×\(p.pixelHeight)px")
+        Log.info("✅ 已创建虚拟屏 #\(display.displayID) \(p.device.title) · \(p.title) \(p.sizeLabel)pt / \(p.pixelWidth)×\(p.pixelHeight)px")
         return true
     }
 

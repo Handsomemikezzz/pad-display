@@ -42,34 +42,37 @@ enum Diagnostics {
         let base = Baseline()
         var results: [String] = []
         for p in Preset.all {
-            Log.info("—— 自测：进入 \(p.title)")
+            let label = "\(p.device.title)·\(p.title)"
+            Log.info("—— 自测：进入 \(label)")
             let t0 = Date()
             screen.enter(p)
             let ok = await wait(15) { screen.phase == .active }
-            check(ok, "\(p.title)：进入手机模式（\(String(format: "%.1f", Date().timeIntervalSince(t0))) 秒）", &results)
+            check(ok, "\(label)：进入虚拟屏（\(String(format: "%.1f", Date().timeIntervalSince(t0))) 秒）", &results)
             if ok, let id = screen.activeDisplayID {
-                check(DisplayConfig.isMain(id), "\(p.title)：虚拟屏是主屏", &results)
+                check(DisplayConfig.isMain(id), "\(label)：虚拟屏是主屏", &results)
+                check(DisplayConfig.dockSideOK(id), "\(label)：虚拟屏位于 Dock 外侧（orientation=\(DisplayConfig.dockOrientation)）", &results)
                 let m = CGDisplayCopyDisplayMode(id)
                 check(m?.width == p.pointWidth && m?.height == p.pointHeight,
-                      "\(p.title)：逻辑尺寸 \(m.map { "\($0.width)×\($0.height)" } ?? "?") = \(p.sizeLabel)", &results)
+                      "\(label)：逻辑尺寸 \(m.map { "\($0.width)×\($0.height)" } ?? "?") = \(p.sizeLabel)", &results)
                 check(m?.pixelWidth == p.pixelWidth && m?.pixelHeight == p.pixelHeight,
-                      "\(p.title)：像素尺寸 \(m.map { "\($0.pixelWidth)×\($0.pixelHeight)" } ?? "?")（HiDPI 2x）", &results)
-                DisplayConfig.logAll("\(p.title) 已开启")
+                      "\(label)：像素尺寸 \(m.map { "\($0.pixelWidth)×\($0.pixelHeight)" } ?? "?")（HiDPI 2x）", &results)
+                DisplayConfig.logAll("\(label) 已开启")
                 await sleep(3)
-                // 临时宽屏：同一块屏切到 1080pt 再切回
-                screen.setWide(true)
-                let w = await wait(10) { screen.showingWide && screen.wide }
-                check(w && DisplayConfig.isMain(id) && screen.activeDisplayID == id,
-                      "\(p.title)：临时宽屏 \(DisplayConfig.describe(id))（同一块屏、仍是主屏）", &results)
-                DisplayConfig.logAll("\(p.title) 临时宽屏")
+                // 同一块屏切到备用模式（iPad 原生↔更多空间 / iPhone 临时宽屏）再切回
+                let alt = p.alternate
+                screen.setAlternate(true)
+                let switched = await wait(10) { screen.showingAlternate && screen.usingAlternate && DisplayConfig.hasMode(id, alt) }
+                check(switched && DisplayConfig.isMain(id) && screen.activeDisplayID == id,
+                      "\(label)：切到\(alt.title) \(DisplayConfig.describe(id))（同一块屏、仍是主屏）", &results)
+                DisplayConfig.logAll("\(label) 切到\(alt.title)")
                 await sleep(2)
-                screen.setWide(false)
+                screen.setAlternate(false)
                 let back = await wait(10) { DisplayConfig.hasMode(id, p) }
-                check(back && DisplayConfig.isMain(id), "\(p.title)：切回 \(DisplayConfig.describe(id))", &results)
-                DisplayConfig.logAll("\(p.title) 切回")
+                check(back && DisplayConfig.isMain(id), "\(label)：切回 \(DisplayConfig.describe(id))", &results)
+                DisplayConfig.logAll("\(label) 切回")
                 await sleep(2)
             }
-            Log.info("—— 自测：退出 \(p.title)")
+            Log.info("—— 自测：退出 \(label)")
             let t1 = Date()
             screen.exit()
             await verifyRestored(base, screen, &results)
@@ -83,17 +86,17 @@ enum Diagnostics {
         let base = Baseline()
         for r in 1...rounds {
             let p = Preset.all.randomElement()!
-            Log.info("—— 压测 \(r)/\(rounds)：进入 \(p.title)")
+            Log.info("—— 压测 \(r)/\(rounds)：进入 \(p.device.title)·\(p.title)")
             screen.enter(p)
             await sleep(Double.random(in: 0.3...5))
             if Bool.random() {
-                Log.info("—— 压测 \(r)/\(rounds)：临时宽屏 \(!screen.wide)（未开启时忽略）")
-                screen.setWide(!screen.wide)
+                Log.info("—— 压测 \(r)/\(rounds)：切换备用模式 \(!screen.usingAlternate)（未开启时忽略）")
+                screen.setAlternate(!screen.usingAlternate)
                 await sleep(Double.random(in: 0.3...3))
             }
             if Bool.random() {
                 let q = Preset.all.randomElement()!
-                Log.info("—— 压测 \(r)/\(rounds)：切换为 \(q.title)")
+                Log.info("—— 压测 \(r)/\(rounds)：切换为 \(q.device.title)·\(q.title)")
                 screen.enter(q)
                 await sleep(Double.random(in: 0.3...4))
             }

@@ -55,7 +55,24 @@ enum DisplayConfig {
         return apply { cfg in CGConfigureDisplayWithDisplayMode(cfg, id, mode, nil) }
     }
 
-    /// 一次事务完成：切到预设的 HiDPI 模式（setMode 时）+ 把 target 移到 (0,0) 成为主屏，其余屏整体平移保持相对布局。
+    /// 当前 Dock 所在屏幕边缘（"bottom" / "left" / "right"）
+    static var dockOrientation: String {
+        UserDefaults(suiteName: "com.apple.dock")?.string(forKey: "orientation") ?? "bottom"
+    }
+
+    /// 检查 target 是否处于 Dock 对应的最外侧（右侧 Dock 需在最右，左侧 Dock 需在最左）
+    static func dockSideOK(_ target: CGDirectDisplayID) -> Bool {
+        let tb = CGDisplayBounds(target)
+        let others = onlineDisplays().filter { $0 != target }
+        switch dockOrientation {
+        case "right": return others.allSatisfy { CGDisplayBounds($0).maxX <= tb.minX + 1 }
+        case "left": return others.allSatisfy { CGDisplayBounds($0).minX >= tb.maxX - 1 }
+        default: return true
+        }
+    }
+
+    /// 一次事务完成：切到预设的 HiDPI 模式（setMode 时）+ 把 target 移到 (0,0) 成为主屏，
+    /// 其余屏整体摆到 Dock 反侧（右侧 Dock 时放在 target 左侧，其余情况放在 target 右侧），确保 Dock 停在虚拟屏上。
     /// 实测（macOS 26.5）：竖屏宽度低于约 1440px 时系统默认选 1x 原生模式（画面发糊），需要显式切到 HiDPI。
     /// 须在后台队列调用
     static func activate(_ target: CGDirectDisplayID, _ p: Preset, setMode: Bool) -> CGError {
@@ -63,13 +80,18 @@ enum DisplayConfig {
         if setMode {
             Log.info(mode == nil ? "⚠️ 找不到 \(p.sizeLabel)pt HiDPI 模式" : "切换到 HiDPI 模式 \(p.sizeLabel)pt / \(p.pixelWidth)×\(p.pixelHeight)px")
         }
-        let online = onlineDisplays()
-        let t = CGDisplayBounds(target).origin
+        let others = onlineDisplays().filter { $0 != target }
+        let bounds = Dictionary(uniqueKeysWithValues: others.map { ($0, CGDisplayBounds($0)) })
+        let minY = bounds.values.map(\.minY).min() ?? 0
+        let dx: CGFloat = dockOrientation == "right"
+            ? -(bounds.values.map(\.maxX).max() ?? 0)
+            : CGFloat(p.pointWidth) - (bounds.values.map(\.minX).min() ?? 0)
         return apply { cfg in
             if let mode { CGConfigureDisplayWithDisplayMode(cfg, target, mode, nil) }
-            for d in online {
-                let o = CGDisplayBounds(d).origin
-                CGConfigureDisplayOrigin(cfg, d, Int32(o.x - t.x), Int32(o.y - t.y))
+            CGConfigureDisplayOrigin(cfg, target, 0, 0)
+            for d in others {
+                guard let b = bounds[d] else { continue }
+                CGConfigureDisplayOrigin(cfg, d, Int32((b.minX + dx).rounded()), Int32((b.minY - minY).rounded()))
             }
         }
     }

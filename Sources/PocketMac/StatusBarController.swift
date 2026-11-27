@@ -1,4 +1,4 @@
-// 菜单栏：状态 / 进入手机模式（大字、标准）或 退出手机模式 / 打开日志 / 退出
+// 菜单栏：状态 / 按设备进入虚拟屏（iPad Air 5、iPhone）或切换模式、退出 / 打开日志 / 退出
 import AppKit
 
 final class StatusBarController: NSObject, NSMenuDelegate {
@@ -16,8 +16,14 @@ final class StatusBarController: NSObject, NSMenuDelegate {
     }
 
     func refresh() {
-        let on = screen.phase.isOn
-        let image = NSImage(systemSymbolName: on ? "iphone.circle.fill" : "iphone", accessibilityDescription: "Pocket Mac")
+        let symbolName: String
+        if screen.phase.isOn {
+            symbolName = screen.activeDevice?.activeSymbolName ?? "iphone.circle.fill"
+        } else {
+            symbolName = "ipad.and.iphone"
+        }
+        let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: "Pocket Mac")
+            ?? NSImage(systemSymbolName: screen.phase.isOn ? "iphone.circle.fill" : "iphone", accessibilityDescription: "Pocket Mac")
         image?.isTemplate = true
         item.button?.image = image
         item.button?.toolTip = "Pocket Mac：\(screen.statusText)"
@@ -32,21 +38,25 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
         switch screen.phase {
         case .idle, .failed:
-            for p in Preset.all {
-                let it = action("进入手机模式 · \(p.title)（\(p.sizeLabel)）", #selector(enter(_:)))
-                it.representedObject = p.id
-                menu.addItem(it)
+            for (index, device) in DeviceKind.allCases.enumerated() {
+                if index > 0 { menu.addItem(.separator()) }
+                menu.addItem(NSMenuItem.sectionHeader(title: device.title))
+                for p in Preset.presets(for: device) {
+                    let it = action(p.menuTitle, #selector(enter(_:)))
+                    it.representedObject = p.id
+                    menu.addItem(it)
+                }
             }
         case .entering, .active:
-            if screen.phase == .active {
-                let title = screen.wide ? "切回\(screen.current?.title ?? "")" : "临时宽屏（\(Preset.wide.sizeLabel)，放得下保存/打开面板）"
-                menu.addItem(action(title, #selector(toggleWide)))
+            if screen.phase == .active, let cur = screen.current {
+                menu.addItem(action(cur.switchMenuTitle(usingAlternate: screen.usingAlternate), #selector(toggleAlternate)))
             }
-            let it = action("退出手机模式", #selector(exitPhoneMode), key: "9")
+            let exitTitle = "退出\(screen.activeDevice?.modeLabel ?? "虚拟屏")"
+            let it = action(exitTitle, #selector(exitVirtualScreen), key: "9")
             it.keyEquivalentModifierMask = [.control, .option, .command]
             menu.addItem(it)
         case .exiting:
-            let it = NSMenuItem(title: "正在退出手机模式…", action: nil, keyEquivalent: "")
+            let it = NSMenuItem(title: screen.statusText, action: nil, keyEquivalent: "")
             it.isEnabled = false
             menu.addItem(it)
         case .wedged:
@@ -66,17 +76,18 @@ final class StatusBarController: NSObject, NSMenuDelegate {
 
     @objc private func enter(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? String, let p = Preset.named(id) else { return }
-        Log.info("菜单：进入手机模式 \(p.title)")
+        Log.info("菜单：进入\(p.device.modeLabel) · \(p.title)")
         screen.enter(p)
     }
 
-    @objc private func toggleWide() {
-        Log.info("菜单：\(screen.wide ? "切回预设" : "临时宽屏")")
-        screen.setWide(!screen.wide)
+    @objc private func toggleAlternate() {
+        let next = !screen.usingAlternate
+        Log.info("菜单：\(screen.current?.switchButtonTitle(usingAlternate: screen.usingAlternate) ?? (next ? "切换备用模式" : "切回预设"))")
+        screen.setAlternate(next)
     }
 
-    @objc private func exitPhoneMode() {
-        Log.info("菜单：退出手机模式")
+    @objc private func exitVirtualScreen() {
+        Log.info("菜单：退出\(screen.activeDevice?.modeLabel ?? "虚拟屏")")
         screen.exit()
     }
 

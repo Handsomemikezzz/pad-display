@@ -1,14 +1,13 @@
-// 手机模式期间虚拟屏上的退出入口（类似 iOS「辅助触控」小圆点）：
-// 虚拟屏逻辑宽度窄，菜单栏图标可能被系统隐藏，这里保证从手机上总有退出入口；
+// 虚拟屏期间的退出与模式切换入口（类似 iOS「辅助触控」小圆点）：
+// 虚拟屏逻辑宽度较窄或全屏操控时，这里保证从移动端总有快速切模式/退出入口；
 // 平时只是贴边的 32pt 半透明圆点，尽量不挡应用。
-// 点圆点 → 展开一个胶囊：左半蓝色「临时宽屏 / 切回」，右半红色「退出」（4 秒无操作自动收起）→ 再点才生效，防止误触。
-// 临时宽屏用于放下保存/打开面板这类比竖屏更宽的系统窗口。
+// 点圆点 → 展开一个胶囊：左半蓝色「切换模式（如临时宽屏 / 切到更多空间 / 切到原生）」，右半红色「退出」（4 秒无操作自动收起）→ 再点才生效，防止误触。
 // 拖动圆点可换位置，松手吸附到最近的左/右边缘，位置会记住。
 import AppKit
 
 final class ExitButtonPanel: NSObject {
     var onExit: (() -> Void)?
-    var onToggleWide: (() -> Void)?
+    var onToggleAlternate: (() -> Void)?
 
     private enum Side: String { case left, right }
     private static let handleSize: CGFloat = 32
@@ -21,13 +20,13 @@ final class ExitButtonPanel: NSObject {
     private var panel: NSPanel?
     private var handle: HandleView?
     private var confirm: NSButton?
-    private var wideButton: NSButton?
-    /// 装着「临时宽屏」和「退出」两半的胶囊
+    private var switchButton: NSButton?
+    /// 装着「模式切换」和「退出」两半的胶囊
     private var capsule: NSView?
     private var divider: NSView?
     private var screen: NSScreen?
     private var laidOutScreenFrame: NSRect?
-    private var wideTitle = ""
+    private var switchTitle = "临时宽屏"
     private var expanded = false
     private var wasExpandedOnPress = false
     private var collapseTimer: Timer?
@@ -49,7 +48,7 @@ final class ExitButtonPanel: NSObject {
         }) else { return }
         self.screen = screen
         let panel = self.panel ?? makePanel()
-        // 首次显示、屏幕尺寸变了（切换宽屏）或不在虚拟屏上时按记住的位置摆放；否则不动
+        // 首次显示、屏幕尺寸变了（切换模式）或不在虚拟屏上时按记住的位置摆放；否则不动
         if !panel.isVisible || screen.frame != laidOutScreenFrame || !screen.frame.intersects(panel.frame) { layout() }
         if !panel.isVisible { panel.orderFrontRegardless() }
     }
@@ -59,26 +58,27 @@ final class ExitButtonPanel: NSObject {
         panel?.orderOut(nil)
     }
 
-    /// 更新「临时宽屏 / 切回预设」按钮文字
-    func update(wide: Bool, presetTitle: String) {
-        let title = wide ? "切回\(presetTitle)" : "临时宽屏"
-        guard title != wideTitle, let wideButton else { return }
-        wideTitle = title
-        Self.style(wideButton, title: title, color: .systemBlue)
+    /// 更新胶囊左半边的模式切换按钮文字（在 makePanel 前调用也要记住）
+    func update(switchTitle: String) {
+        guard switchTitle != self.switchTitle else { return }
+        self.switchTitle = switchTitle
+        guard let switchButton else { return }
+        Self.style(switchButton, title: switchTitle, color: .systemBlue)
         layoutCapsule()
         if expanded { layout() }
     }
 
-    /// 调试：在当前主屏上依次展开左/右侧浮窗、切换宽屏文字，打印各状态的尺寸后回调（不改记住的位置）
+    /// 调试：在当前主屏上依次展开左/右侧浮窗、切换 iPad 与 iPhone 按钮文字，打印各状态的尺寸后回调（不改记住的位置）
     func preview(done: @escaping () -> Void) {
         guard let id = NSScreen.main?.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber else { return done() }
         let savedSide = UserDefaults.standard.string(forKey: Self.sideKey)
         let savedY = UserDefaults.standard.object(forKey: Self.yKey)
         let steps: [(String, () -> Void)] = [
-            ("左侧收起", { self.side = .left; self.show(on: id.uint32Value); self.layout() }),
-            ("左侧展开", { self.setExpanded(true) }),
-            ("左侧展开·宽屏中", { self.update(wide: true, presetTitle: "大字") }),
-            ("右侧展开", { self.update(wide: false, presetTitle: "大字"); self.side = .right; self.setExpanded(true) }),
+            ("左侧收起·iPad原生", { self.update(switchTitle: "切到更多空间"); self.side = .left; self.show(on: id.uint32Value); self.layout() }),
+            ("左侧展开·iPad原生", { self.setExpanded(true) }),
+            ("左侧展开·iPad更多空间", { self.update(switchTitle: "切到原生") }),
+            ("右侧展开·iPhone大字", { self.update(switchTitle: "临时宽屏"); self.side = .right; self.setExpanded(true) }),
+            ("右侧展开·iPhone宽屏中", { self.update(switchTitle: "切回大字") }),
             ("右侧收起", { self.setExpanded(false) }),
         ]
         var i = 0
@@ -93,7 +93,7 @@ final class ExitButtonPanel: NSObject {
             let name = steps[i].0
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                 let f = self.panel?.frame ?? .zero, c = self.capsule?.frame ?? .zero
-                print("\(name)：面板 x=\(Int(f.minX)) w=\(Int(f.width)) h=\(Int(f.height))；胶囊 \(self.capsule?.isHidden == false ? "x=\(Int(c.minX)) w=\(Int(c.width))" : "隐藏")；宽屏键「\(self.wideTitle)」宽 \(Int(self.wideButton?.frame.width ?? 0))，退出键宽 \(Int(self.confirm?.frame.width ?? 0))")
+                print("\(name)：面板 x=\(Int(f.minX)) w=\(Int(f.width)) h=\(Int(f.height))；胶囊 \(self.capsule?.isHidden == false ? "x=\(Int(c.minX)) w=\(Int(c.width))" : "隐藏")；切换键「\(self.switchTitle)」宽 \(Int(self.switchButton?.frame.width ?? 0))，退出键宽 \(Int(self.confirm?.frame.width ?? 0))")
                 i += 1
                 next()
             }
@@ -105,11 +105,11 @@ final class ExitButtonPanel: NSObject {
 
     private var expandedWidth: CGFloat { Self.handleSize + Self.gap + (capsule?.frame.width ?? 160) }
 
-    /// 胶囊内部：[临时宽屏 │ 退出]，两半顺序固定，不随圆点在左/右而变
+    /// 胶囊内部：[切换模式 │ 退出]，两半顺序固定，不随圆点在左/右而变
     private func layoutCapsule() {
-        guard let capsule, let divider, let wideButton, let confirm else { return }
-        let ww = wideButton.frame.width, cw = confirm.frame.width, s = Self.handleSize
-        wideButton.frame.origin = .zero
+        guard let capsule, let divider, let switchButton, let confirm else { return }
+        let ww = switchButton.frame.width, cw = confirm.frame.width, s = Self.handleSize
+        switchButton.frame.origin = .zero
         divider.frame = NSRect(x: ww, y: 0, width: 1, height: s)
         confirm.frame.origin = NSPoint(x: ww + 1, y: 0)
         capsule.frame.size = NSSize(width: ww + 1 + cw, height: s)
@@ -169,15 +169,15 @@ final class ExitButtonPanel: NSObject {
         layout()
     }
 
-    @objc private func wideTapped() {
+    @objc private func switchTapped() {
         setExpanded(false)
-        Log.info("浮窗按钮：\(wideTitle)")
-        onToggleWide?()
+        Log.info("浮窗按钮：\(switchTitle)")
+        onToggleAlternate?()
     }
 
     @objc private func confirmTapped() {
         setExpanded(false)
-        Log.info("浮窗按钮：确认退出手机模式")
+        Log.info("浮窗按钮：确认退出虚拟屏")
         onExit?()
     }
 
@@ -190,9 +190,8 @@ final class ExitButtonPanel: NSObject {
 
         let confirm = FirstMouseButton(title: "", target: self, action: #selector(confirmTapped))
         Self.style(confirm, title: "退出", color: .systemRed)
-        let wideButton = FirstMouseButton(title: "", target: self, action: #selector(wideTapped))
-        wideTitle = "临时宽屏"
-        Self.style(wideButton, title: wideTitle, color: .systemBlue)
+        let switchButton = FirstMouseButton(title: "", target: self, action: #selector(switchTapped))
+        Self.style(switchButton, title: switchTitle, color: .systemBlue)
         let divider = NSView()
         divider.wantsLayer = true
         divider.layer?.backgroundColor = NSColor.white.withAlphaComponent(0.7).cgColor
@@ -201,7 +200,7 @@ final class ExitButtonPanel: NSObject {
         capsule.wantsLayer = true
         capsule.layer?.cornerRadius = s / 2
         capsule.layer?.masksToBounds = true
-        capsule.addSubview(wideButton)
+        capsule.addSubview(switchButton)
         capsule.addSubview(divider)
         capsule.addSubview(confirm)
         capsule.isHidden = true
@@ -224,7 +223,7 @@ final class ExitButtonPanel: NSObject {
         self.panel = panel
         self.handle = handle
         self.confirm = confirm
-        self.wideButton = wideButton
+        self.switchButton = switchButton
         self.capsule = capsule
         self.divider = divider
         layoutCapsule()
@@ -265,11 +264,11 @@ private final class HandleView: NSView {
         layer?.borderColor = NSColor.white.withAlphaComponent(0.7).cgColor
         layer?.borderWidth = 1
         let icon = NSImageView(frame: bounds.insetBy(dx: 8, dy: 8))
-        icon.image = NSImage(systemSymbolName: "rectangle.portrait.and.arrow.right", accessibilityDescription: "退出手机模式")
+        icon.image = NSImage(systemSymbolName: "rectangle.portrait.and.arrow.right", accessibilityDescription: "模式切换 / 退出")
         icon.contentTintColor = .white
         icon.imageScaling = .scaleProportionallyUpOrDown
         addSubview(icon)
-        toolTip = "退出手机模式"
+        toolTip = "模式切换 / 退出"
     }
 
     required init?(coder: NSCoder) { nil }

@@ -37,12 +37,13 @@ enum Diagnostics {
         check(!FileManager.default.fileExists(atPath: VirtualScreen.markerURL.path), "布局记录已清除", &results)
     }
 
-    static func selfTest(_ screen: VirtualScreen) async -> Bool {
+    static func selfTest(_ screen: VirtualScreen, all: Bool = false) async -> Bool {
         _ = await wait(10) { screen.phase == .idle }
         let base = Baseline()
         var results: [String] = []
-        for p in Preset.all {
-            let label = "\(p.device.title)·\(p.title)"
+        let targets = all ? Preset.all : Preset.selfTestTargets
+        for p in targets {
+            let label = "\(p.shortModelName)·\(p.title)"
             Log.info("—— 自测：进入 \(label)")
             let t0 = Date()
             screen.enter(p)
@@ -58,7 +59,7 @@ enum Diagnostics {
                       "\(label)：像素尺寸 \(m.map { "\($0.pixelWidth)×\($0.pixelHeight)" } ?? "?")（HiDPI 2x）", &results)
                 DisplayConfig.logAll("\(label) 已开启")
                 await sleep(3)
-                // 同一块屏切到备用模式（iPad 原生↔更多空间 / iPhone 临时宽屏）再切回
+                // 同一块屏切到备用模式（原生 ↔ 更多空间 / 舒适大字）再切回
                 let alt = p.alternate
                 screen.setAlternate(true)
                 let switched = await wait(10) { screen.showingAlternate && screen.usingAlternate && DisplayConfig.hasMode(id, alt) }
@@ -86,7 +87,7 @@ enum Diagnostics {
         let base = Baseline()
         for r in 1...rounds {
             let p = Preset.all.randomElement()!
-            Log.info("—— 压测 \(r)/\(rounds)：进入 \(p.device.title)·\(p.title)")
+            Log.info("—— 压测 \(r)/\(rounds)：进入 \(p.shortModelName)·\(p.title)")
             screen.enter(p)
             await sleep(Double.random(in: 0.3...5))
             if Bool.random() {
@@ -96,7 +97,7 @@ enum Diagnostics {
             }
             if Bool.random() {
                 let q = Preset.all.randomElement()!
-                Log.info("—— 压测 \(r)/\(rounds)：切换为 \(q.device.title)·\(q.title)")
+                Log.info("—— 压测 \(r)/\(rounds)：切换为 \(q.shortModelName)·\(q.title)")
                 screen.enter(q)
                 await sleep(Double.random(in: 0.3...4))
             }

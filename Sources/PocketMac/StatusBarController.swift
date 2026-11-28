@@ -1,97 +1,100 @@
-// 菜单栏：状态 / 按设备进入虚拟屏（iPad Air 5、iPhone）或切换模式、退出 / 打开日志 / 退出
+// 菜单栏入口：点击弹出 SwiftUI 卡片面板（iPad Air / Pro / mini 分类与状态摘要）
 import AppKit
+import SwiftUI
 
-final class StatusBarController: NSObject, NSMenuDelegate {
+@MainActor
+final class StatusBarController: NSObject, NSPopoverDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let screen: VirtualScreen
+    private let popover = NSPopover()
+    private let viewModel = AppViewModel()
+    private var hostingController: NSHostingController<PopoverView>?
+    private var outsideClickMonitor: Any?
 
     init(screen: VirtualScreen) {
         self.screen = screen
         super.init()
-        let menu = NSMenu()
-        menu.delegate = self
-        menu.autoenablesItems = false
-        item.menu = menu
+
+        viewModel.onEnter = { [weak self] preset in
+            Log.info("面板：开启 \(preset.shortModelName) · \(preset.title)（\(preset.sizeLabel)）")
+            self?.screen.enter(preset)
+        }
+        viewModel.onSetAlternate = { [weak self] on in
+            guard let cur = self?.screen.current else { return }
+            Log.info("面板：\(cur.switchButtonTitle(usingAlternate: !on))")
+            self?.screen.setAlternate(on)
+        }
+        viewModel.onExitScreen = { [weak self] in
+            Log.info("面板：退出虚拟屏")
+            self?.screen.exit()
+        }
+        viewModel.onOpenLog = {
+            NSWorkspace.shared.open(Log.url)
+        }
+        viewModel.onQuit = { [weak self] in
+            self?.closePopover()
+            NSApp.terminate(nil)
+        }
+
+        let hc = NSHostingController(rootView: PopoverView(model: viewModel))
+        hc.sizingOptions = .preferredContentSize
+        hostingController = hc
+
+        popover.behavior = .transient
+        popover.animates = true
+        popover.delegate = self
+        popover.contentViewController = hc
+
+        if let button = item.button {
+            button.target = self
+            button.action = #selector(togglePopover(_:))
+        }
         refresh()
     }
 
     func refresh() {
-        let symbolName: String
-        if screen.phase.isOn {
-            symbolName = screen.activeDevice?.activeSymbolName ?? "iphone.circle.fill"
-        } else {
-            symbolName = "ipad.and.iphone"
-        }
-        let image = NSImage(systemSymbolName: symbolName, accessibilityDescription: "Pocket Mac")
-            ?? NSImage(systemSymbolName: screen.phase.isOn ? "iphone.circle.fill" : "iphone", accessibilityDescription: "Pocket Mac")
+        viewModel.sync(from: screen)
+        let on = screen.phase.isOn
+        let symbol = on ? "ipad.landscape.badge.play" : "ipad.landscape"
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Pocket Mac")
+            ?? NSImage(systemSymbolName: "ipad.landscape", accessibilityDescription: "Pocket Mac")
         image?.isTemplate = true
         item.button?.image = image
         item.button?.toolTip = "Pocket Mac：\(screen.statusText)"
     }
 
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.removeAllItems()
-        let status = NSMenuItem(title: screen.statusText, action: nil, keyEquivalent: "")
-        status.isEnabled = false
-        menu.addItem(status)
-        menu.addItem(.separator())
-
-        switch screen.phase {
-        case .idle, .failed:
-            for (index, device) in DeviceKind.allCases.enumerated() {
-                if index > 0 { menu.addItem(.separator()) }
-                menu.addItem(NSMenuItem.sectionHeader(title: device.title))
-                for p in Preset.presets(for: device) {
-                    let it = action(p.menuTitle, #selector(enter(_:)))
-                    it.representedObject = p.id
-                    menu.addItem(it)
-                }
-            }
-        case .entering, .active:
-            if screen.phase == .active, let cur = screen.current {
-                menu.addItem(action(cur.switchMenuTitle(usingAlternate: screen.usingAlternate), #selector(toggleAlternate)))
-            }
-            let exitTitle = "退出\(screen.activeDevice?.modeLabel ?? "虚拟屏")"
-            let it = action(exitTitle, #selector(exitVirtualScreen), key: "9")
-            it.keyEquivalentModifierMask = [.control, .option, .command]
-            menu.addItem(it)
-        case .exiting:
-            let it = NSMenuItem(title: screen.statusText, action: nil, keyEquivalent: "")
-            it.isEnabled = false
-            menu.addItem(it)
-        case .wedged:
-            break
+    @objc private func togglePopover(_ sender: AnyObject?) {
+        if popover.isShown {
+            closePopover()
+        } else {
+            showPopover()
         }
-
-        menu.addItem(.separator())
-        menu.addItem(action("打开日志", #selector(openLog)))
-        menu.addItem(action("退出 Pocket Mac", #selector(quit), key: "q"))
     }
 
-    private func action(_ title: String, _ sel: Selector, key: String = "") -> NSMenuItem {
-        let it = NSMenuItem(title: title, action: sel, keyEquivalent: key)
-        it.target = self
-        return it
+    private func showPopover() {
+        guard let button = item.button else { return }
+        viewModel.sync(from: screen)
+        NSApp.activate(ignoringOtherApps: true)
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        removeOutsideMonitor()
+        outsideClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
+            Task { @MainActor in self?.closePopover() }
+        }
     }
 
-    @objc private func enter(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? String, let p = Preset.named(id) else { return }
-        Log.info("菜单：进入\(p.device.modeLabel) · \(p.title)")
-        screen.enter(p)
+    private func closePopover() {
+        popover.performClose(nil)
+        removeOutsideMonitor()
     }
 
-    @objc private func toggleAlternate() {
-        let next = !screen.usingAlternate
-        Log.info("菜单：\(screen.current?.switchButtonTitle(usingAlternate: screen.usingAlternate) ?? (next ? "切换备用模式" : "切回预设"))")
-        screen.setAlternate(next)
+    private func removeOutsideMonitor() {
+        if let m = outsideClickMonitor {
+            NSEvent.removeMonitor(m)
+            outsideClickMonitor = nil
+        }
     }
 
-    @objc private func exitVirtualScreen() {
-        Log.info("菜单：退出\(screen.activeDevice?.modeLabel ?? "虚拟屏")")
-        screen.exit()
+    func popoverDidClose(_ notification: Notification) {
+        removeOutsideMonitor()
     }
-
-    @objc private func openLog() { NSWorkspace.shared.open(Log.url) }
-
-    @objc private func quit() { NSApp.terminate(nil) }
 }

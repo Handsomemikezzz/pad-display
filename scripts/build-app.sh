@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-VERSION="0.2.0"
+VERSION="0.3.0"
 APP_NAME="Pocket Mac"
 APP="build/$APP_NAME.app"
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"

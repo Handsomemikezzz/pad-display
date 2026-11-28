@@ -77,8 +77,12 @@ final class VirtualScreen {
     /// 虚拟屏已就绪时的显示器 ID
     var activeDisplayID: CGDirectDisplayID? { phase == .active ? vd?.displayID : nil }
 
-    /// 当前激活或进入中的设备类型
-    var activeDevice: DeviceKind? { current?.device ?? desired?.device }
+    /// 外部只读目标预设与当前实际显示预设
+    var desiredPreset: Preset? { desired }
+    var activePreset: Preset? {
+        guard let current else { return nil }
+        return showingAlternate ? current.alternate : current
+    }
 
     /// 虚拟屏当前实际处于备用模式
     var showingAlternate: Bool {
@@ -92,16 +96,13 @@ final class VirtualScreen {
     var statusText: String {
         switch phase {
         case .idle: return "虚拟屏未开启"
-        case .entering: return "正在进入\(desired?.device.modeLabel ?? "虚拟屏")（\(desired?.title ?? "")）…"
+        case .entering: return "正在开启 \(desired?.shortModelName ?? "iPad") · \(desired?.title ?? "")…"
         case .active:
             guard let cur = current else { return "虚拟屏已开启" }
             if usingAlternate != showingAlternate { return "正在切换到\(targetMode(cur).title)…" }
-            if showingAlternate {
-                let suffix = cur.device == .iphone ? "（临时）" : ""
-                return "\(cur.device.modeLabel)已开启 · \(cur.alternate.title) \(cur.alternate.sizeLabel)\(suffix)"
-            }
-            return "\(cur.device.modeLabel)已开启 · \(cur.title) \(cur.sizeLabel)"
-        case .exiting: return current.map { "正在退出\($0.device.modeLabel)…" } ?? "正在退出虚拟屏…"
+            let shown = showingAlternate ? cur.alternate : cur
+            return "\(shown.shortModelName) · \(shown.title) \(shown.sizeLabel)"
+        case .exiting: return current.map { "正在退出 \($0.shortModelName)…" } ?? "正在退出虚拟屏…"
         case .failed(let why): return "进入失败：\(why)\(isClean ? "（已恢复原桌面）" : "，正在清理…")"
         case .wedged: return "⛔️ 显示服务无响应：请退出 Pocket Mac，必要时注销"
         }
@@ -401,7 +402,7 @@ final class VirtualScreen {
         }
         vd = display
         current = p
-        Log.info("✅ 已创建虚拟屏 #\(display.displayID) \(p.device.title) · \(p.title) \(p.sizeLabel)pt / \(p.pixelWidth)×\(p.pixelHeight)px")
+        Log.info("✅ 已创建虚拟屏 #\(display.displayID) \(p.shortModelName) · \(p.title) \(p.sizeLabel)pt / \(p.pixelWidth)×\(p.pixelHeight)px")
         return true
     }
 

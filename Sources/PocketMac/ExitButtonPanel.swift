@@ -26,7 +26,7 @@ final class ExitButtonPanel: NSObject {
     private var divider: NSView?
     private var screen: NSScreen?
     private var laidOutScreenFrame: NSRect?
-    private var switchTitle = "临时宽屏"
+    private var switchTitle = "切到更多空间"
     private var expanded = false
     private var wasExpandedOnPress = false
     private var collapseTimer: Timer?
@@ -77,8 +77,7 @@ final class ExitButtonPanel: NSObject {
             ("左侧收起·iPad原生", { self.update(switchTitle: "切到更多空间"); self.side = .left; self.show(on: id.uint32Value); self.layout() }),
             ("左侧展开·iPad原生", { self.setExpanded(true) }),
             ("左侧展开·iPad更多空间", { self.update(switchTitle: "切到原生") }),
-            ("右侧展开·iPhone大字", { self.update(switchTitle: "临时宽屏"); self.side = .right; self.setExpanded(true) }),
-            ("右侧展开·iPhone宽屏中", { self.update(switchTitle: "切回大字") }),
+            ("右侧展开·iPad mini大字", { self.update(switchTitle: "切到舒适大字"); self.side = .right; self.setExpanded(true) }),
             ("右侧收起", { self.setExpanded(false) }),
         ]
         var i = 0

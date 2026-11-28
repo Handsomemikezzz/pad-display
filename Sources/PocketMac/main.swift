@@ -1,8 +1,10 @@
-// Pocket Mac：一键创建适配 iPad Air 5 横屏或 iPhone 竖屏的 HiDPI 虚拟屏并设为主屏，退出时还原
-// 调试：PocketMac --selftest                         所有预设各进入/切换备用模式/切回/退出一次并校验，退出码 0 = 通过
+// Pocket Mac：一键创建适配现代全面屏 iPad（Air / Pro / mini）的 HiDPI 横屏虚拟屏并设为主屏，退出时还原
+// 调试：PocketMac --selftest                         代表机型（Air 11" / Pro 11" M4+ / Pro 13" M4+ / mini 8.3"）自测，退出码 0 = 通过
+//      PocketMac --selftest-all                     全量 14 档预设逐一自测
 //      PocketMac --stress <轮数>                      随机进入/切换备用模式/切换预设/退出，结束后校验已还原
-//      PocketMac --enter <ipad-native|ipad-more|large|standard> [--alt|--wide] [--exit-after <秒>]   启动即进入虚拟屏（配合 kill -9 测试）
-//      PocketMac --panel-preview                       在当前主屏上依次展开左/右侧浮窗并打印尺寸（不建虚拟屏）
+//      PocketMac --enter <preset-id> [--alt] [--exit-after <秒>]   启动即进入虚拟屏（如 air-11-native / pro-13-m4-native / mini-8-native）
+//      PocketMac --panel-preview                    在当前主屏上依次展开左/右侧浮窗并打印尺寸（不建虚拟屏）
+//      PocketMac --popover-preview <目录>           离屏导出状态栏弹出面板快照 PNG（不建虚拟屏）
 import AppKit
 import Carbon.HIToolbox
 
@@ -18,8 +20,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Log.rotateIfNeeded()
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
         Log.info("启动 Pocket Mac \(version)，CGVirtualDisplay 可用：\(VirtualScreen.available)")
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--popover-preview"), i + 1 < args.count {
+            AppViewModel.renderPreviewPNGs(to: URL(fileURLWithPath: args[i + 1]))
+            exit(0)
+        }
         // 只检查浮窗布局：不建虚拟屏、不碰布局记录，可在正式版运行时使用
-        if CommandLine.arguments.contains("--panel-preview") {
+        if args.contains("--panel-preview") {
             exitPanel.preview { exit(0) }
             return
         }
@@ -37,8 +44,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DisplayConfig.logAll("启动时")
         screen.recoverIfNeeded()
 
-        let args = CommandLine.arguments
-        if args.contains("--selftest") {
+        if args.contains("--selftest-all") {
+            Task { exit(await Diagnostics.selfTest(screen, all: true) ? 0 : 1) }
+        } else if args.contains("--selftest") {
             Task { exit(await Diagnostics.selfTest(screen) ? 0 : 1) }
         } else if let i = args.firstIndex(of: "--stress"), i + 1 < args.count, let n = Int(args[i + 1]) {
             Task { exit(await Diagnostics.stress(screen, rounds: n) ? 0 : 1) }

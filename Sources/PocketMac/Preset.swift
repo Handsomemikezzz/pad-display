@@ -1,93 +1,241 @@
-// 支持设备与显示预设：
-// - iPad Air 5 横屏（59:41 比例）：原生点对点 1180×820pt（2360×1640px）与更多空间 1416×984pt（2832×1968px）
-// - iPhone 竖屏（~19.5:9 比例）：大字 660×1434pt、标准 800×1738pt、临时宽屏 1080×2346pt
-// HiDPI：逻辑尺寸 = 像素 / 2。同一设备内的切换模式与预设共用同一块虚拟屏，只切换模式不重建屏。
-enum DeviceKind: String, Equatable, CaseIterable {
-    case ipadAir5
-    case iphone
+// 现代全面屏 iPad 系列与显示预设（移除 iPhone 与旧款 Home 键 iPad）
+// HiDPI：逻辑尺寸 = 像素 / 2。同一型号内的「原生」与备用模式（「更多空间」或 mini「舒适大字」）共用同一块虚拟屏，秒切不断线。
+import Foundation
+
+enum IPadSeries: String, Equatable, CaseIterable, Identifiable {
+    case air
+    case pro
+    case mini
+
+    var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .ipadAir5: return "iPad Air 5"
-        case .iphone: return "iPhone"
+        case .air: return "Air"
+        case .pro: return "Pro"
+        case .mini: return "mini"
         }
     }
 
-    var modeLabel: String {
+    var displayName: String {
         switch self {
-        case .ipadAir5: return "iPad Air 5 模式"
-        case .iphone: return "手机模式"
+        case .air: return "iPad Air"
+        case .pro: return "iPad Pro"
+        case .mini: return "iPad mini"
         }
     }
 
-    var activeSymbolName: String {
+    var subtitle: String {
         switch self {
-        case .ipadAir5: return "ipad.landscape"
-        case .iphone: return "iphone.circle.fill"
+        case .air: return "含同屏 iPad 10/11 代"
+        case .pro: return "M1–M5 全面屏 Pro"
+        case .mini: return "8.3\" 全面屏 mini 6/7"
         }
     }
 }
 
-struct Preset: Equatable {
+enum DisplayDensity: String, Equatable, CaseIterable, Identifiable {
+    case native
+    case alternate
+
+    var id: String { rawValue }
+
+    func label(for series: IPadSeries) -> String {
+        switch self {
+        case .native: return "原生"
+        case .alternate: return series == .mini ? "舒适大字" : "更多空间"
+        }
+    }
+
+    func pillTitle(for series: IPadSeries) -> String {
+        switch self {
+        case .native: return "原生点对点"
+        case .alternate: return series == .mini ? "舒适大字 0.85×" : "更多空间 1.2×"
+        }
+    }
+}
+
+struct IPadModel: Equatable, Identifiable {
     let id: String
-    let device: DeviceKind
+    let series: IPadSeries
+    let name: String
+    let shortName: String
+    let generations: String
+    let aspectLabel: String
+    let nativeWidth: Int
+    let nativeHeight: Int
+    let altWidth: Int
+    let altHeight: Int
+
+    var nativePreset: Preset {
+        Preset(
+            id: "\(id)-native",
+            modelID: id,
+            series: series,
+            modelName: name,
+            shortModelName: shortName,
+            aspectLabel: aspectLabel,
+            title: DisplayDensity.native.label(for: series),
+            density: .native,
+            pixelWidth: nativeWidth,
+            pixelHeight: nativeHeight
+        )
+    }
+
+    var alternatePreset: Preset {
+        Preset(
+            id: series == .mini ? "\(id)-large" : "\(id)-more",
+            modelID: id,
+            series: series,
+            modelName: name,
+            shortModelName: shortName,
+            aspectLabel: aspectLabel,
+            title: DisplayDensity.alternate.label(for: series),
+            density: .alternate,
+            pixelWidth: altWidth,
+            pixelHeight: altHeight
+        )
+    }
+
+    func preset(for density: DisplayDensity) -> Preset {
+        density == .native ? nativePreset : alternatePreset
+    }
+
+    // MARK: - Air
+    static let air11 = IPadModel(
+        id: "air-11",
+        series: .air,
+        name: "iPad Air 11\" / 10.9\"",
+        shortName: "Air 11\"",
+        generations: "Air 4/5 · M2/M3 · iPad 10/11",
+        aspectLabel: "59:41",
+        nativeWidth: 2360, nativeHeight: 1640,
+        altWidth: 2832, altHeight: 1968
+    )
+
+    static let air13 = IPadModel(
+        id: "air-13",
+        series: .air,
+        name: "iPad Air 13\"",
+        shortName: "Air 13\"",
+        generations: "Air M2 / M3",
+        aspectLabel: "4:3",
+        nativeWidth: 2732, nativeHeight: 2048,
+        altWidth: 3280, altHeight: 2460
+    )
+
+    // MARK: - Pro
+    static let pro11M4 = IPadModel(
+        id: "pro-11-m4",
+        series: .pro,
+        name: "iPad Pro 11\" (M4+)",
+        shortName: "Pro 11\" M4+",
+        generations: "Pro 11\" M4 / M5",
+        aspectLabel: "1.45:1",
+        nativeWidth: 2420, nativeHeight: 1668,
+        altWidth: 2904, altHeight: 2000
+    )
+
+    static let pro11M1 = IPadModel(
+        id: "pro-11-m1",
+        series: .pro,
+        name: "iPad Pro 11\" (M1–M2)",
+        shortName: "Pro 11\"",
+        generations: "Pro 11\" 2018–2022",
+        aspectLabel: "1.43:1",
+        nativeWidth: 2388, nativeHeight: 1668,
+        altWidth: 2864, altHeight: 2000
+    )
+
+    static let pro13M4 = IPadModel(
+        id: "pro-13-m4",
+        series: .pro,
+        name: "iPad Pro 13\" (M4+)",
+        shortName: "Pro 13\" M4+",
+        generations: "Pro 13\" M4 / M5",
+        aspectLabel: "4:3",
+        nativeWidth: 2752, nativeHeight: 2064,
+        altWidth: 3296, altHeight: 2472
+    )
+
+    static let pro129M1 = IPadModel(
+        id: "pro-129-m1",
+        series: .pro,
+        name: "iPad Pro 12.9\" (M1–M2)",
+        shortName: "Pro 12.9\"",
+        generations: "Pro 12.9\" 2018–2022",
+        aspectLabel: "4:3",
+        nativeWidth: 2732, nativeHeight: 2048,
+        altWidth: 3280, altHeight: 2460
+    )
+
+    // MARK: - mini
+    static let mini8 = IPadModel(
+        id: "mini-8",
+        series: .mini,
+        name: "iPad mini 8.3\"",
+        shortName: "mini 8.3\"",
+        generations: "mini 6 / A17 Pro",
+        aspectLabel: "3:2",
+        nativeWidth: 2266, nativeHeight: 1488,
+        altWidth: 1928, altHeight: 1264
+    )
+
+    static let all: [IPadModel] = [air11, air13, pro11M4, pro11M1, pro13M4, pro129M1, mini8]
+
+    static func models(in series: IPadSeries) -> [IPadModel] {
+        all.filter { $0.series == series }
+    }
+
+    static func named(_ id: String) -> IPadModel? {
+        all.first { $0.id == id }
+    }
+}
+
+struct Preset: Equatable, Identifiable {
+    let id: String
+    let modelID: String
+    let series: IPadSeries
+    let modelName: String
+    let shortModelName: String
+    let aspectLabel: String
     let title: String
+    let density: DisplayDensity
     let pixelWidth: Int
     let pixelHeight: Int
 
     var pointWidth: Int { pixelWidth / 2 }
     var pointHeight: Int { pixelHeight / 2 }
     var sizeLabel: String { "\(pointWidth)×\(pointHeight)" }
+    var pixelLabel: String { "\(pixelWidth)×\(pixelHeight)" }
 
-    static let ipadNative = Preset(id: "ipad-native", device: .ipadAir5, title: "原生", pixelWidth: 2360, pixelHeight: 1640)
-    static let ipadMore = Preset(id: "ipad-more", device: .ipadAir5, title: "更多空间", pixelWidth: 2832, pixelHeight: 1968)
-
-    static let large = Preset(id: "large", device: .iphone, title: "大字", pixelWidth: 1320, pixelHeight: 2868)
-    static let standard = Preset(id: "standard", device: .iphone, title: "标准", pixelWidth: 1600, pixelHeight: 3476)
-    /// 临时宽屏：macOS 26 的保存/打开面板最小宽 982pt，加上左侧 Dock 仍需 ≥1040pt 才放得下。
-    /// 与两档手机预设同一块虚拟屏、同一比例，只切换模式，不重建虚拟屏（UU 里选中的屏不变）
-    static let wide = Preset(id: "wide", device: .iphone, title: "宽屏", pixelWidth: 2160, pixelHeight: 4692)
-
-    static let all = [ipadNative, ipadMore, large, standard]
-
-    static func presets(for device: DeviceKind) -> [Preset] {
-        all.filter { $0.device == device }
-    }
-
-    static func named(_ id: String) -> Preset? { all.first { $0.id == id } }
+    var model: IPadModel { IPadModel.named(modelID) ?? .air11 }
 
     /// 同一块虚拟屏上可瞬时切换的备用模式
     var alternate: Preset {
-        switch id {
-        case Self.ipadNative.id: return .ipadMore
-        case Self.ipadMore.id: return .ipadNative
-        default: return .wide
-        }
-    }
-
-    var menuTitle: String {
-        id == Self.ipadNative.id ? "原生（1180×820 · 点对点）" : "\(title)（\(sizeLabel)）"
+        density == .native ? model.alternatePreset : model.nativePreset
     }
 
     func switchButtonTitle(usingAlternate: Bool) -> String {
-        switch device {
-        case .iphone:
-            return usingAlternate ? "切回\(title)" : "临时宽屏"
-        case .ipadAir5:
-            let next = usingAlternate ? self : alternate
-            return "切到\(next.title)"
-        }
+        let next = usingAlternate ? self : alternate
+        return "切到\(next.title)"
     }
 
-    func switchMenuTitle(usingAlternate: Bool) -> String {
-        switch device {
-        case .iphone:
-            return usingAlternate
-                ? "切回\(title)（\(sizeLabel)）"
-                : "临时宽屏（\(alternate.sizeLabel)，放得下保存/打开面板）"
-        case .ipadAir5:
-            let next = usingAlternate ? self : alternate
-            return "切换到\(next.title)（\(next.sizeLabel)）"
+    static let all: [Preset] = IPadModel.all.flatMap { [$0.nativePreset, $0.alternatePreset] }
+
+    /// 覆盖 Air / Pro / mini 的代表性自测机型
+    static let selfTestTargets: [Preset] = [
+        IPadModel.air11.nativePreset,
+        IPadModel.pro11M4.nativePreset,
+        IPadModel.pro13M4.nativePreset,
+        IPadModel.mini8.nativePreset,
+    ]
+
+    static func named(_ id: String) -> Preset? {
+        switch id {
+        case "ipad-native": return IPadModel.air11.nativePreset
+        case "ipad-more": return IPadModel.air11.alternatePreset
+        default: return all.first { $0.id == id }
         }
     }
 }

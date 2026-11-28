@@ -1,9 +1,9 @@
-// 简易日志：同时输出到 stdout 和 ~/Library/Logs/PocketMac.log（超过 1MB 时轮转为 .old）
+// 简易日志：同时输出到 stdout 和 ~/Library/Logs/PadDisplay.log（超过 1MB 时轮转为 .old）
 import Foundation
 
 enum Log {
     static let url = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("Logs/PocketMac.log")
+        .appendingPathComponent("Logs/PadDisplay.log")
     private static let maxSize = 1_000_000
     private static let fmt: DateFormatter = {
         let f = DateFormatter()

@@ -115,7 +115,7 @@ enum DisplayConfig {
         let b = CGDisplayBounds(id)
         let mode = CGDisplayCopyDisplayMode(id)
         let size = mode.map { "\($0.width)×\($0.height)pt / \($0.pixelWidth)×\($0.pixelHeight)px" } ?? "\(Int(b.width))×\(Int(b.height))pt"
-        let tags = [isOurs(id) ? "Pocket Mac" : nil, CGDisplayIsMain(id) != 0 ? "主屏" : nil].compactMap { $0 }
+        let tags = [isOurs(id) ? "PadDisplay" : nil, CGDisplayIsMain(id) != 0 ? "主屏" : nil].compactMap { $0 }
         return "#\(id) \(size) @(\(Int(b.origin.x)),\(Int(b.origin.y)))\(tags.isEmpty ? "" : " [\(tags.joined(separator: ","))]")"
     }
 

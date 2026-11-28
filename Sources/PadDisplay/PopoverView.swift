@@ -119,11 +119,21 @@ final class AppViewModel: ObservableObject {
         activeVM.lastModelID = IPadModel.air11.id
         activeVM.statusText = "Air 11\" · 原生 1180×820"
         render(view: PopoverView(model: activeVM), to: dir.appendingPathComponent("popover-active.png"))
+
+        let proVM = AppViewModel()
+        proVM.phase = .idle
+        proVM.selectedSeries = .pro
+        proVM.selectedDensity = .native
+        proVM.lastModelID = IPadModel.pro11M4.id
+        render(view: PopoverView(model: proVM), to: dir.appendingPathComponent("popover-pro.png"))
+
+        render(view: PopoverView(model: activeVM), appearance: .darkAqua, to: dir.appendingPathComponent("popover-dark.png"))
     }
 
-    private static func render<V: View>(view: V, to url: URL) {
-        let hosting = NSHostingView(rootView: view)
-        hosting.appearance = NSAppearance(named: .aqua)
+    private static func render<V: View>(view: V, appearance: NSAppearance.Name = .aqua, to url: URL) {
+        let themed = view.preferredColorScheme(appearance == .darkAqua ? .dark : .light)
+        let hosting = NSHostingView(rootView: themed)
+        hosting.appearance = NSAppearance(named: appearance)
         let size = hosting.fittingSize
         hosting.frame = NSRect(origin: .zero, size: size)
         hosting.layoutSubtreeIfNeeded()
@@ -192,7 +202,7 @@ struct PopoverView: View {
             Image(systemName: "ipad.landscape")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(p.ink)
-            Text("Pocket Mac")
+            Text("PadDisplay")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(p.ink)
 
@@ -336,7 +346,7 @@ struct PopoverView: View {
         case .failed(let why):
             return "开启失败：\(why)\(model.isClean ? "（已恢复原桌面）" : "，正在清理…")"
         case .wedged:
-            return "显示服务无响应：请退出 Pocket Mac，必要时注销"
+            return "显示服务无响应：请退出 PadDisplay，必要时注销"
         default:
             return nil
         }

@@ -1,9 +1,18 @@
 # Changelog
 
-All notable changes to **Pocket Mac** will be documented in this file.
+All notable changes to **PadDisplay** (formerly **Pocket Mac**) will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [0.3.0] - 2026-11-28
+
+### Changed
+- **品牌与定位聚焦**：项目正式更名为 **PadDisplay**（Bundle ID `local.paddisplay.app`，Vendor ID `0x5044`），聚焦现代全面屏 iPad（Air / Pro / mini）与 Mac mini / MacBook 远程协作，移除 iPhone 与旧款 Home 键 iPad 预设。
+- **状态栏卡片面板**：用原生 SwiftUI `NSPopover` 替换系统纯文字 `NSMenu`，支持 Air / Pro / mini 分组、密度切换胶囊、4 栏规格摘要卡与深浅色自适应。
+- **侧边 Dock 适配**：根据 `com.apple.dock` `orientation` 动态把物理屏摆到程序坞反侧，确保左右两侧 Dock 停靠在虚拟屏上。
 
 ---
 

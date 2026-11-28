@@ -92,55 +92,58 @@
 ## 🏛️ 系统架构与安全机制
 
 <div align="center">
-  <img src="assets/architecture.svg" alt="Pocket Mac 架构图" width="100%">
+  <img src="assets/architecture.svg" alt="PadDisplay 架构图" width="100%">
 </div>
 
 ### 1. 目标状态收敛型状态机 (`VirtualScreen.swift`)
-Pocket Mac 状态机采用单向目标收敛模型：
+PadDisplay（原 Pocket Mac）状态机采用单向目标收敛模型：
 ```
 [ idle ] ──(enter)──> [ entering ] ──(stable)──> [ active ] ──(exit)──> [ exiting ] ──> [ idle ]
 ```
-- **连击防抖**：用户快速连击菜单或浮窗不会导致创建与销毁交织发生，执行器按步骤单步推进。
+- **连击防抖**：用户快速连击面板或浮窗不会导致创建与销毁交织发生，执行器按步骤单步推进。
 - **保护模式**：若系统 WindowServer 报告事务冲突，自动安全熔断并进入受控保护模式。
 
 ### 2. 进程绑定与零残留销毁
-- 虚拟显示器（Vendor ID `0x504D`）由私有 `CGVirtualDisplay` 接口创建，并设有 `minLifetime = 2.5s` 最短生命周期限制以避免触发 WindowServer 竞态崩溃。
-- **无需看门狗进程**：因为 Pocket Mac 从不调用 `CGSConfigureDisplayEnabled` 禁用物理显示器，因此根本不存在物理屏全黑无法恢复的险情。只要进程结束，macOS 就会自动卸载虚拟屏，物理屏自动归位。
+- 虚拟显示器（Vendor ID `0x5044`）由私有 `CGVirtualDisplay` 接口创建，并设有 `minLifetime = 2.5s` 最短生命周期限制以避免触发 WindowServer 竞态崩溃。
+- **无需看门狗进程**：因为 PadDisplay 从不调用 `CGSConfigureDisplayEnabled` 禁用物理显示器，因此根本不存在物理屏全黑无法恢复的险情。只要进程结束，macOS 就会自动卸载虚拟屏，物理屏自动归位。
+
+### 3. 程序坞侧边位置自适应 (`DisplayConfig.swift`)
+- 实时读取 `com.apple.dock` 的 `orientation`：程序坞在右侧时把物理屏放到虚拟屏左侧，其余情况放在虚拟屏右侧，确保程序坞贴在虚拟屏外边缘不丢失；退出时按进入前快照恢复原显示器原点。
 
 ---
 
 ## 📊 横向方案对比
 
-| 对比维度 | 🔌 硬件 HDMI 诱骗插头 | 🛠️ 重型虚拟屏工具 | 📱 **Pocket Mac** |
+| 对比维度 | 🔌 硬件 HDMI 诱骗插头 | 🛠️ 重型虚拟屏工具 | 📱 **PadDisplay** |
 |---|---|---|---|
-| **iPhone 专属比例** | ❌ 仅限常见横屏 (16:9) | ⚠️ 需手动配置复杂参数 | ✅ **开箱即用 19.5:9 满屏无黑边** |
+| **iPad 专属比例** | ❌ 仅限常见横屏 (16:9) | ⚠️ 需手动配置复杂参数 | ✅ **开箱即用 Air / Pro / mini 满屏无黑边** |
 | **物理屏安全性** | ❌ 物理拔插容易松动失联 | ⚠️ 禁用物理屏可能导致黑屏死锁 | ✅ **绝不禁用物理屏，零黑屏隐患** |
 | **异常恢复机制** | ❌ 硬件持续常驻，无法自动复原 | ⚠️ 依赖后台守护看门狗 | ✅ **进程内核级绑定，秒级安全还原** |
 | **系统权限要求** | 不需要 | ❌ 需辅助功能、屏幕录制等高危权限 | ✅ **完全零权限，纯本地离线** |
 | **内存与资源占用** | 无软件界面 | ❌ 往往占用上百 MB 内存与后台守护 | ✅ **单二进制运行，极速启动** |
-| **退出便捷度** | 需物理拔掉插头 | 需在手机微小菜单里艰难点击 | ✅ **常驻可拖拽悬浮防误触退出按钮** |
+| **退出便捷度** | 需物理拔掉插头 | 需在远程微小菜单里艰难点击 | ✅ **SwiftUI 卡片面板 + 贴边小圆点退出入口** |
 
 ---
 
 ## 🚀 快速开始
 
 ### 系统要求
-- macOS 14.0 (Sonoma) 或 macOS 15+ (Sequoia)
+- macOS 14.0 (Sonoma) 或更高版本
 - 芯片：Apple Silicon (M1/M2/M3/M4 系列) 或 Intel Mac
 
 ### 方式一：下载 DMG 安装包（推荐）
 
-前往 [Releases 页面](https://github.com/Handsomemikezzz/uuremote-pocket/releases) 下载最新的 `PocketMac.dmg`：
-1. 打开 `PocketMac.dmg` 镜像文件。
-2. 将 **Pocket Mac** 拖入系统的 **Applications（应用程序）** 文件夹。
-3. 双击启动，macOS 菜单栏将即刻常驻 iPhone 图标。
+前往 [Releases 页面](https://github.com/Handsomemikezzz/pad-display/releases) 下载最新的 `PadDisplay.dmg`：
+1. 打开 `PadDisplay.dmg` 镜像文件。
+2. 将 **PadDisplay** 拖入系统的 **Applications（应用程序）** 文件夹。
+3. 双击启动，macOS 菜单栏将即刻常驻 iPad 图标。
 
 ### 方式二：从源码一键构建并安装
 
 ```bash
 # 1. 克隆代码仓库
-git clone https://github.com/Handsomemikezzz/uuremote-pocket.git
-cd uuremote-pocket
+git clone https://github.com/Handsomemikezzz/pad-display.git
+cd pad-display
 
 # 2. 一键编译并安装到 /Applications
 scripts/build-app.sh --install
@@ -150,40 +153,40 @@ scripts/build-app.sh --install
 
 ```bash
 swift build -c release
-.build/release/PocketMac
+.build/release/PadDisplay
 ```
 
 ---
 
 ## 🎮 使用与退出指南
 
-启动后，Pocket Mac 将常驻于屏幕顶部的 macOS 系统菜单栏：
+启动后，PadDisplay 将常驻于屏幕顶部的 macOS 系统菜单栏：
 
 <div align="center">
-  <img src="assets/logo.svg" width="64" height="64" alt="Pocket Mac Icon">
+  <img src="assets/logo.svg" width="64" height="64" alt="PadDisplay Icon">
 </div>
 
-### 退出手机模式的 4 种安全方式（任何一种均可）：
-1. 🔴 **贴边小圆点**：虚拟屏边缘的半透明小圆点（默认在左侧中部）。点一下展开一个胶囊：左半蓝色「临时宽屏 / 切回」，右半红色「退出」，再点对应的半边才生效（防误触），4 秒无操作自动收起；拖动圆点可换位置，松手吸附到最近的左/右边缘，位置会被记住。
-2. 📱 **系统菜单栏**：点击菜单栏 iPhone 图标 › 点击「退出手机模式」。
+### 退出虚拟屏的 4 种安全方式（任何一种均可）：
+1. 🔴 **贴边小圆点**：虚拟屏边缘的半透明小圆点（默认在左侧中部）。点一下展开胶囊：左半蓝色同屏切模式（「切到更多空间 / 切到原生 / 切到舒适大字」），右半红色「退出」，再点对应的半边才生效（防误触），4 秒无操作自动收起；拖动圆点可换位置，松手吸附到最近的左/右边缘，位置会被记住。
+2. 📱 **系统菜单栏卡片**：点击菜单栏 iPad 图标 › 点击右上角「退出虚拟屏」。
 3. ⌨️ **全局快捷键**：按下 `⌃ control + ⌥ option + ⌘ command + 9` 瞬间撤出。
-4. 🛑 **直接退出应用**：在菜单栏选择「退出 Pocket Mac」或在终端 `killall PocketMac`，虚拟屏由系统底层立即销毁，主屏无缝回归物理屏。
+4. 🛑 **直接退出应用**：在弹出面板右下角点击「退出」或在终端 `killall PadDisplay`，虚拟屏由系统底层立即销毁，主屏无缝回归物理屏。
 
 ---
 
 ## 🧪 调试与自检
 
-Pocket Mac 内置了完备的自动化质量验证工具：
+PadDisplay 内置了完备的自动化质量验证工具：
 
 ```bash
-# 1. 全功能自检模式：在真实环境下依次进入/退出大字与标准模式并做原点校验（耗时约 20 秒）
-.build/debug/PocketMac --selftest
+# 1. 代表机型自检（Air 11" / Pro 11" M4+ / Pro 13" M4+ / mini 8.3"）：含 Dock 外侧与同屏切换校验
+.build/debug/PadDisplay --selftest
 
 # 2. 高频压力测试：随机进入、快速切换、频繁退出压测 40 轮
-.build/debug/PocketMac --stress 40
+.build/debug/PadDisplay --stress 40
 
-# 3. 进程异常退出恢复测试：进入大字模式并在 5 秒后退出，可配合 kill -9 测试内核回收能力
-.build/debug/PocketMac --enter large --exit-after 5
+# 3. 进程异常退出恢复测试：进入 Air 11" 原生模式并在 5 秒后退出，可配合 kill -9 测试内核回收能力
+.build/debug/PadDisplay --enter air-11-native --exit-after 5
 
 # 4. 独立显示器探测工具：查看当前系统所有在线显示器、ID、分辨率与原点坐标
 .build/debug/vdprobe --list
@@ -193,12 +196,13 @@ Pocket Mac 内置了完备的自动化质量验证工具：
 
 ## 🗺️ 路线图 (Roadmap)
 
-- [x] 基于 `CGVirtualDisplay` 的 HiDPI 竖屏创建与安全拓扑
-- [x] 大字与标准双档 iPhone 专属预设
-- [x] 贴边可拖动、防误触的小圆点退出入口
+- [x] 基于 `CGVirtualDisplay` 的 HiDPI 虚拟屏创建与安全拓扑
+- [x] 现代全面屏 iPad 系列预设（Air / Pro / mini）与同屏秒切备用模式
+- [x] 原生 SwiftUI 卡片式弹出面板与深浅色自适应
+- [x] 程序坞侧边位置自适应拓扑
+- [x] 贴边可拖动、防误触的小圆点切换与退出入口
 - [x] 全局紧急撤出快捷键 (`⌃⌥⌘9`)
 - [x] 自动化自检与混沌压力测试套件
-- [ ] 支持更多主流机型（iPad Pro / 折叠屏 / 常见 Android 旗舰分辨率）自定义配置
 - [ ] 随登录自动启动（基于 `SMAppService`）开关
 - [ ] 智能感应 UU 客户端断开连接后自动延时还原模式
 
@@ -206,10 +210,10 @@ Pocket Mac 内置了完备的自动化质量验证工具：
 
 ## 🤝 参与贡献
 
-欢迎对 Pocket Mac 进行代码改进或提交建议！在提交代码前，请参阅 [CONTRIBUTING.md](CONTRIBUTING.md)。
+欢迎对 PadDisplay 进行代码改进或提交建议！在提交代码前，请参阅 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-- 发现 Bug？欢迎提交 [Issue 报告](https://github.com/Handsomemikezzz/uuremote-pocket/issues/new?template=bug_report.md)
-- 想要适配新分辨率或新特性？欢迎提交 [功能建议](https://github.com/Handsomemikezzz/uuremote-pocket/issues/new?template=feature_request.md)
+- 发现 Bug？欢迎提交 [Issue 报告](https://github.com/Handsomemikezzz/pad-display/issues/new?template=bug_report.md)
+- 想要适配新分辨率或新特性？欢迎提交 [功能建议](https://github.com/Handsomemikezzz/pad-display/issues/new?template=feature_request.md)
 
 ---
 

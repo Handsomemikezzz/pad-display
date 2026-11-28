@@ -56,11 +56,11 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
         viewModel.sync(from: screen)
         let on = screen.phase.isOn
         let symbol = on ? "ipad.landscape.badge.play" : "ipad.landscape"
-        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "Pocket Mac")
-            ?? NSImage(systemSymbolName: "ipad.landscape", accessibilityDescription: "Pocket Mac")
+        let image = NSImage(systemSymbolName: symbol, accessibilityDescription: "PadDisplay")
+            ?? NSImage(systemSymbolName: "ipad.landscape", accessibilityDescription: "PadDisplay")
         image?.isTemplate = true
         item.button?.image = image
-        item.button?.toolTip = "Pocket Mac：\(screen.statusText)"
+        item.button?.toolTip = "PadDisplay：\(screen.statusText)"
     }
 
     @objc private func togglePopover(_ sender: AnyObject?) {

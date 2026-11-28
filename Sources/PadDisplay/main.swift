@@ -1,10 +1,10 @@
-// Pocket Mac：一键创建适配现代全面屏 iPad（Air / Pro / mini）的 HiDPI 横屏虚拟屏并设为主屏，退出时还原
-// 调试：PocketMac --selftest                         代表机型（Air 11" / Pro 11" M4+ / Pro 13" M4+ / mini 8.3"）自测，退出码 0 = 通过
-//      PocketMac --selftest-all                     全量 14 档预设逐一自测
-//      PocketMac --stress <轮数>                      随机进入/切换备用模式/切换预设/退出，结束后校验已还原
-//      PocketMac --enter <preset-id> [--alt] [--exit-after <秒>]   启动即进入虚拟屏（如 air-11-native / pro-13-m4-native / mini-8-native）
-//      PocketMac --panel-preview                    在当前主屏上依次展开左/右侧浮窗并打印尺寸（不建虚拟屏）
-//      PocketMac --popover-preview <目录>           离屏导出状态栏弹出面板快照 PNG（不建虚拟屏）
+// PadDisplay：一键创建适配现代全面屏 iPad（Air / Pro / mini）的 HiDPI 横屏虚拟屏并设为主屏，退出时还原
+// 调试：PadDisplay --selftest                         代表机型（Air 11" / Pro 11" M4+ / Pro 13" M4+ / mini 8.3"）自测，退出码 0 = 通过
+//      PadDisplay --selftest-all                     全量 14 档预设逐一自测
+//      PadDisplay --stress <轮数>                      随机进入/切换备用模式/切换预设/退出，结束后校验已还原
+//      PadDisplay --enter <preset-id> [--alt] [--exit-after <秒>]   启动即进入虚拟屏（如 air-11-native / pro-13-m4-native / mini-8-native）
+//      PadDisplay --panel-preview                    在当前主屏上依次展开左/右侧浮窗并打印尺寸（不建虚拟屏）
+//      PadDisplay --popover-preview <目录>           离屏导出状态栏弹出面板快照 PNG（不建虚拟屏）
 import AppKit
 import Carbon.HIToolbox
 
@@ -19,7 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ note: Notification) {
         Log.rotateIfNeeded()
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
-        Log.info("启动 Pocket Mac \(version)，CGVirtualDisplay 可用：\(VirtualScreen.available)")
+        Log.info("启动 PadDisplay \(version)，CGVirtualDisplay 可用：\(VirtualScreen.available)")
         let args = CommandLine.arguments
         if let i = args.firstIndex(of: "--popover-preview"), i + 1 < args.count {
             AppViewModel.renderPreviewPNGs(to: URL(fileURLWithPath: args[i + 1]))
@@ -73,14 +73,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// 两个实例会各建一块虚拟屏、争抢主屏，还共用同一份布局记录，只保留先启动的那个。
-    /// 按 Bundle ID 或可执行文件名识别，调试版（.build/debug/PocketMac）与安装版之间也互斥
+    /// 按 Bundle ID 或可执行文件名识别，调试版（.build/debug/PadDisplay）与安装版之间也互斥
     private func quitIfAlreadyRunning() -> Bool {
         let others = NSWorkspace.shared.runningApplications.filter {
             $0.processIdentifier != getpid()
-                && ($0.bundleIdentifier == "local.pocketmac.app" || $0.executableURL?.lastPathComponent == "PocketMac")
+                && ($0.bundleIdentifier == "local.paddisplay.app"
+                    || $0.executableURL?.lastPathComponent == "PadDisplay"
+                    || $0.executableURL?.lastPathComponent == "PocketMac")
         }
         guard !others.isEmpty else { return false }
-        Log.info("已有 Pocket Mac 在运行（pid \(others.map(\.processIdentifier))），本实例退出")
+        Log.info("已有 PadDisplay 在运行（pid \(others.map(\.processIdentifier))），本实例退出")
         exit(0)
     }
 
@@ -94,7 +96,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let finish = {
             guard !done else { return }
             done = true
-            Log.info("退出 Pocket Mac")
+            Log.info("退出 PadDisplay")
             NSApp.terminate(nil)
         }
         screen.shutdown(completion: finish)
@@ -115,7 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             return noErr
         }, 1, &spec, me, nil)
-        let id = EventHotKeyID(signature: OSType(0x504D_4143), id: 1)  // 'PMAC'
+        let id = EventHotKeyID(signature: OSType(0x5044_5350), id: 1)  // 'PDSP'
         let err = RegisterEventHotKey(UInt32(kVK_ANSI_9), UInt32(cmdKey | optionKey | controlKey), id,
                                       GetApplicationEventTarget(), 0, &hotKeyRef)
         Log.info(err == noErr ? "已注册快捷键 ⌃⌥⌘9（退出虚拟屏）" : "⚠️ 快捷键 ⌃⌥⌘9 注册失败 \(err)")

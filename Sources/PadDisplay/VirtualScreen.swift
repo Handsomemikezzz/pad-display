@@ -19,7 +19,7 @@ final class VirtualScreen {
         var isOn: Bool { self == .entering || self == .active }
     }
 
-    static let vendorID: UInt32 = 0x504D  // "PM"，与 UUyc companion（0x5555）区分
+    static let vendorID: UInt32 = 0x5044  // "PD"，与 UUyc companion（0x5555）区分
     static let minLifetime: TimeInterval = 2.5
     static let available = NSClassFromString("CGVirtualDisplay") != nil
 
@@ -28,7 +28,7 @@ final class VirtualScreen {
 
     // 目标状态
     private var desired: Preset?
-    /// 同一块虚拟屏内临时切到备用模式（iPhone 临时宽屏 / iPad 原生↔更多空间）
+    /// 同一块虚拟屏内临时切到备用模式（iPad 原生↔更多空间 / mini 原生↔舒适大字）
     private(set) var usingAlternate = false
     private var shutdownCompletion: (() -> Void)?
 
@@ -54,11 +54,11 @@ final class VirtualScreen {
     private var releaseWaitStart: Date?
     private(set) var wedged = false
     private var lastPhase: Phase = .idle
-    private let cgQueue = DispatchQueue(label: "pocketmac.display-config")
+    private let cgQueue = DispatchQueue(label: "paddisplay.display-config")
 
     static let markerURL: URL = {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("PocketMac", isDirectory: true)
+            .appendingPathComponent("PadDisplay", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("session.json")
     }()
@@ -104,7 +104,7 @@ final class VirtualScreen {
             return "\(shown.shortModelName) · \(shown.title) \(shown.sizeLabel)"
         case .exiting: return current.map { "正在退出 \($0.shortModelName)…" } ?? "正在退出虚拟屏…"
         case .failed(let why): return "进入失败：\(why)\(isClean ? "（已恢复原桌面）" : "，正在清理…")"
-        case .wedged: return "⛔️ 显示服务无响应：请退出 Pocket Mac，必要时注销"
+        case .wedged: return "⛔️ 显示服务无响应：请退出 PadDisplay，必要时注销"
         }
     }
 
@@ -148,10 +148,10 @@ final class VirtualScreen {
 
     /// 启动时：读回上次未收尾的布局记录并还原
     func recoverIfNeeded() {
-        // 虚拟屏随创建它的进程消失：刚启动时就有 Pocket Mac 虚拟屏在线，说明另一个实例还活着，
+        // 虚拟屏随创建它的进程消失：刚启动时就有 PadDisplay 虚拟屏在线，说明另一个实例还活着，
         // 记录属于它的进行中会话，不能当残留还原（否则会把它的虚拟屏挤离主屏）
         if DisplayConfig.onlineDisplays().contains(where: DisplayConfig.isOurs) {
-            Log.info("⚠️ 另一个 Pocket Mac 的虚拟屏仍在线，跳过残留恢复")
+            Log.info("⚠️ 另一个 PadDisplay 的虚拟屏仍在线，跳过残留恢复")
             return kick()
         }
         if let data = try? Data(contentsOf: VirtualScreen.markerURL),
@@ -213,7 +213,7 @@ final class VirtualScreen {
     private func enterWedged(_ err: CGError) {
         guard !wedged else { return }
         wedged = true
-        Log.info("⛔️ WindowServer 显示配置无响应（CGError=\(err.rawValue)），停止一切显示操作；退出 Pocket Mac 后虚拟屏会随进程消失，必要时注销")
+        Log.info("⛔️ WindowServer 显示配置无响应（CGError=\(err.rawValue)），停止一切显示操作；退出 PadDisplay 后虚拟屏会随进程消失，必要时注销")
     }
 
     private func fail(_ why: String) {
@@ -374,7 +374,7 @@ final class VirtualScreen {
         let alt = p.alternate
         let maxW = max(p.pixelWidth, alt.pixelWidth), maxH = max(p.pixelHeight, alt.pixelHeight)
         let desc = CGVirtualDisplayDescriptor()
-        desc.name = "Pocket Mac"  // 显示在 UU 的显示屏列表、系统显示器设置中
+        desc.name = "PadDisplay"  // 显示在 UU 的显示屏列表、系统显示器设置中
         desc.maxPixelsWide = UInt32(maxW)
         desc.maxPixelsHigh = UInt32(maxH)
         desc.sizeInMillimeters = CGSize(width: Double(maxW) / 220 * 25.4, height: Double(maxH) / 220 * 25.4)

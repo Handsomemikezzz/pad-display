@@ -3,7 +3,6 @@
 //      PadDisplay --selftest-all                     全量 14 档预设逐一自测
 //      PadDisplay --stress <轮数>                      随机进入/切换备用模式/切换预设/退出，结束后校验已还原
 //      PadDisplay --enter <preset-id> [--alt] [--exit-after <秒>]   启动即进入虚拟屏（如 air-11-native / pro-13-m4-native / mini-8-native）
-//      PadDisplay --panel-preview                    在当前主屏上依次展开左/右侧浮窗并打印尺寸（不建虚拟屏）
 //      PadDisplay --popover-preview <目录>           离屏导出状态栏弹出面板快照 PNG（不建虚拟屏）
 import AppKit
 import Carbon.HIToolbox
@@ -11,7 +10,6 @@ import Carbon.HIToolbox
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let screen = VirtualScreen()
-    let exitPanel = ExitButtonPanel()
     var statusBar: StatusBarController?
     private var hotKeyRef: EventHotKeyRef?
     private var terminating = false
@@ -25,19 +23,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             AppViewModel.renderPreviewPNGs(to: URL(fileURLWithPath: args[i + 1]))
             exit(0)
         }
-        // 只检查浮窗布局：不建虚拟屏、不碰布局记录，可在正式版运行时使用
-        if args.contains("--panel-preview") {
-            exitPanel.preview { exit(0) }
-            return
-        }
         if quitIfAlreadyRunning() { return }
 
         screen.onChange = { [weak self] in self?.stateChanged() }
-        exitPanel.onExit = { [weak self] in self?.screen.exit() }
-        exitPanel.onToggleAlternate = { [weak self] in
-            guard let self else { return }
-            self.screen.setAlternate(!self.screen.usingAlternate)
-        }
         statusBar = StatusBarController(screen: screen)
         installHotkey()
         observeSystem()
@@ -66,10 +54,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func stateChanged() {
         statusBar?.refresh()
-        if let cur = screen.current {
-            exitPanel.update(switchTitle: cur.switchButtonTitle(usingAlternate: screen.usingAlternate))
-        }
-        if let id = screen.activeDisplayID { exitPanel.show(on: id) } else { exitPanel.hide() }
     }
 
     /// 两个实例会各建一块虚拟屏、争抢主屏，还共用同一份布局记录，只保留先启动的那个。

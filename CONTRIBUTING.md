@@ -69,7 +69,6 @@ Sources/
 │   ├── Preset.swift               # 现代全面屏 iPad (Air / Pro / mini) HiDPI 分辨率预设
 │   ├── PopoverView.swift          # SwiftUI 卡片式弹出面板
 │   ├── StatusBarController.swift  # 原生系统菜单栏图标与 NSPopover 管理
-│   ├── ExitButtonPanel.swift      # 虚拟屏边缘常驻可拖拽浮窗切换/退出按钮
 │   ├── Diagnostics.swift          # 自检与压力测试套件
 │   └── Log.swift                  # 滚动日志记录 (~/Library/Logs/PadDisplay.log)
 ├── CGVirtualDisplayBridge/        # macOS CoreGraphics 私有 API 桥接头文件

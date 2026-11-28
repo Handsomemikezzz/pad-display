@@ -3,13 +3,59 @@ import CoreGraphics
 import Foundation
 
 enum DisplayConfig {
+    struct ModeSnapshot: Equatable, Codable {
+        let width: Int
+        let height: Int
+        let pixelWidth: Int
+        let pixelHeight: Int
+        let refreshRate: Double
+        let ioDisplayModeID: Int32
+
+        init(_ mode: CGDisplayMode) {
+            width = mode.width
+            height = mode.height
+            pixelWidth = mode.pixelWidth
+            pixelHeight = mode.pixelHeight
+            refreshRate = mode.refreshRate
+            ioDisplayModeID = Int32(mode.ioDisplayModeID)
+        }
+
+        func matches(_ mode: CGDisplayMode) -> Bool {
+            width == mode.width
+                && height == mode.height
+                && pixelWidth == mode.pixelWidth
+                && pixelHeight == mode.pixelHeight
+                && (refreshRate == mode.refreshRate
+                    || (refreshRate > 0 && mode.refreshRate > 0 && abs(refreshRate - mode.refreshRate) < 0.5))
+        }
+
+        var label: String {
+            "\(width)×\(height)pt / \(pixelWidth)×\(pixelHeight)px\(Self.formatRate(refreshRate))"
+        }
+
+        private static func formatRate(_ rate: Double) -> String {
+            guard rate > 0 else { return "" }
+            return abs(rate - rate.rounded()) < 0.05
+                ? " @\(Int(rate.rounded()))Hz"
+                : " @\(String(format: "%.2f", rate))Hz"
+        }
+    }
+
+    struct DisplaySnapshot: Equatable, Codable {
+        let originX: Double
+        let originY: Double
+        let mode: ModeSnapshot?
+
+        var origin: CGPoint { CGPoint(x: originX, y: originY) }
+    }
+
     /// 同步执行一次显示器配置事务。GUI 进程中不可在主线程调用（会与自身重配置通知死锁）
     @discardableResult
-    static func apply(_ body: (CGDisplayConfigRef?) -> Void) -> CGError {
+    static func apply(option: CGConfigureOption = .forSession, _ body: (CGDisplayConfigRef?) -> Void) -> CGError {
         var cfg: CGDisplayConfigRef?
         guard CGBeginDisplayConfiguration(&cfg) == .success else { return .failure }
         body(cfg)
-        let err = CGCompleteDisplayConfiguration(cfg, .forSession)
+        let err = CGCompleteDisplayConfiguration(cfg, option)
         if err != .success { CGCancelDisplayConfiguration(cfg) }
         return err
     }
@@ -27,9 +73,13 @@ enum DisplayConfig {
 
     static func isMain(_ id: CGDirectDisplayID) -> Bool { CGDisplayIsMain(id) != 0 || CGDisplayBounds(id).origin == .zero }
 
-    /// 除本程序虚拟屏之外的各屏原点
-    static func snapshotOrigins() -> [CGDirectDisplayID: CGPoint] {
-        Dictionary(uniqueKeysWithValues: onlineDisplays().filter { !isOurs($0) }.map { ($0, CGDisplayBounds($0).origin) })
+    /// 除本程序虚拟屏之外的各屏原点与显示模式（分辨率、HiDPI 像素、刷新率）
+    static func snapshotDisplays() -> [CGDirectDisplayID: DisplaySnapshot] {
+        Dictionary(uniqueKeysWithValues: onlineDisplays().filter { !isOurs($0) }.map { id in
+            let o = CGDisplayBounds(id).origin
+            let mode = CGDisplayCopyDisplayMode(id).map(ModeSnapshot.init)
+            return (id, DisplaySnapshot(originX: o.x, originY: o.y, mode: mode))
+        })
     }
 
     /// 当前模式是否为预设的 HiDPI 模式
@@ -96,25 +146,77 @@ enum DisplayConfig {
         }
     }
 
-    /// 还原原点；已一致（例如只有一块物理屏且已回到 (0,0)）时不做事务。须在后台队列调用
-    static func restoreOrigins(_ origins: [CGDirectDisplayID: CGPoint]) -> CGError {
+    private static func findMode(_ id: CGDirectDisplayID, matching saved: ModeSnapshot) -> CGDisplayMode? {
+        let opts = [kCGDisplayShowDuplicateLowResolutionModes: kCFBooleanTrue] as CFDictionary
+        let modes = (CGDisplayCopyAllDisplayModes(id, opts) as? [CGDisplayMode]) ?? []
+        let sameSize = modes.filter {
+            $0.width == saved.width
+                && $0.height == saved.height
+                && $0.pixelWidth == saved.pixelWidth
+                && $0.pixelHeight == saved.pixelHeight
+        }
+        if let exactID = sameSize.first(where: { Int32($0.ioDisplayModeID) == saved.ioDisplayModeID }) {
+            return exactID
+        }
+        if saved.refreshRate > 0,
+           let sameRate = sameSize.first(where: { abs($0.refreshRate - saved.refreshRate) < 0.5 }) {
+            return sameRate
+        }
+        if saved.refreshRate > 0 {
+            return sameSize.min { abs($0.refreshRate - saved.refreshRate) < abs($1.refreshRate - saved.refreshRate) }
+        }
+        return sameSize.max { $0.refreshRate < $1.refreshRate }
+    }
+
+    /// 还原各物理屏原点与显示模式；均已一致时不做事务。须在后台队列调用
+    static func restore(_ snapshots: [CGDirectDisplayID: DisplaySnapshot]) -> CGError {
         let online = Set(onlineDisplays())
-        let targets = origins.filter { online.contains($0.key) && CGDisplayBounds($0.key).origin != $0.value }
-        guard !targets.isEmpty else {
-            Log.info("✅ 显示器布局与进入前一致，无需还原")
+        var originTargets: [(CGDirectDisplayID, CGPoint)] = []
+        var modeTargets: [(CGDirectDisplayID, CGDisplayMode, String, String)] = []
+
+        for (id, snap) in snapshots where online.contains(id) {
+            if CGDisplayBounds(id).origin != snap.origin {
+                originTargets.append((id, snap.origin))
+            }
+            if let savedMode = snap.mode,
+               let curMode = CGDisplayCopyDisplayMode(id),
+               !savedMode.matches(curMode) {
+                if let targetMode = findMode(id, matching: savedMode) {
+                    modeTargets.append((id, targetMode, ModeSnapshot(curMode).label, savedMode.label))
+                } else {
+                    Log.info("⚠️ 显示器 #\(id) 模式已变化（\(ModeSnapshot(curMode).label)），但找不到进入前的 \(savedMode.label)")
+                }
+            }
+        }
+
+        guard !originTargets.isEmpty || !modeTargets.isEmpty else {
+            Log.info("✅ 显示器布局与模式与进入前一致，无需还原")
             return .success
         }
-        let err = apply { cfg in
-            for (id, o) in targets { CGConfigureDisplayOrigin(cfg, id, Int32(o.x), Int32(o.y)) }
+
+        let err = apply(option: modeTargets.isEmpty ? .forSession : .permanently) { cfg in
+            for (id, mode, _, _) in modeTargets { CGConfigureDisplayWithDisplayMode(cfg, id, mode, nil) }
+            for (id, o) in originTargets { CGConfigureDisplayOrigin(cfg, id, Int32(o.x), Int32(o.y)) }
         }
-        Log.info(err == .success ? "✅ 已还原显示器布局" : "⚠️ 还原布局 CGError=\(err.rawValue)")
+
+        if err == .success {
+            for (id, _, fromLabel, toLabel) in modeTargets {
+                Log.info("✅ 已还原显示器 #\(id) 模式：\(fromLabel) → \(toLabel)")
+            }
+            if !originTargets.isEmpty {
+                Log.info("✅ 已还原显示器布局")
+            }
+            logAll("还原后")
+        } else {
+            Log.info("⚠️ 还原显示配置 CGError=\(err.rawValue)")
+        }
         return err
     }
 
     static func describe(_ id: CGDirectDisplayID) -> String {
         let b = CGDisplayBounds(id)
         let mode = CGDisplayCopyDisplayMode(id)
-        let size = mode.map { "\($0.width)×\($0.height)pt / \($0.pixelWidth)×\($0.pixelHeight)px" } ?? "\(Int(b.width))×\(Int(b.height))pt"
+        let size = mode.map { ModeSnapshot($0).label } ?? "\(Int(b.width))×\(Int(b.height))pt"
         let tags = [isOurs(id) ? "PadDisplay" : nil, CGDisplayIsMain(id) != 0 ? "主屏" : nil].compactMap { $0 }
         return "#\(id) \(size) @(\(Int(b.origin.x)),\(Int(b.origin.y)))\(tags.isEmpty ? "" : " [\(tags.joined(separator: ","))]")"
     }

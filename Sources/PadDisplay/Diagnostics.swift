@@ -6,7 +6,7 @@ import Foundation
 enum Diagnostics {
     private struct Baseline {
         let main = CGMainDisplayID()
-        let origins = DisplayConfig.snapshotOrigins()
+        let displays = DisplayConfig.snapshotDisplays()
     }
 
     private static func sleep(_ seconds: Double) async {
@@ -26,14 +26,30 @@ enum Diagnostics {
         results.append("\(ok ? "✅" : "❌") \(what)")
     }
 
-    /// 退出后应回到基线：无本程序虚拟屏、主屏不变、布局不变
+    /// 退出后应回到基线：无本程序虚拟屏、主屏不变、布局不变、物理屏模式（分辨率/HiDPI/刷新率）不变
     private static func verifyRestored(_ base: Baseline, _ screen: VirtualScreen, _ results: inout [String]) async {
         check(await wait(30) { screen.phase == .idle }, "回到未开启状态（\(screen.statusText)）", &results)
         // 本进程的显示器列表可能有缓存，再给 5 秒
         let gone = await wait(5) { !DisplayConfig.onlineDisplays().contains(where: DisplayConfig.isOurs) }
         check(gone, "虚拟屏已消失", &results)
         check(await wait(5) { CGMainDisplayID() == base.main }, "主屏恢复为 #\(base.main)", &results)
-        check(DisplayConfig.snapshotOrigins() == base.origins, "显示器布局与进入前一致", &results)
+        let current = DisplayConfig.snapshotDisplays()
+        check(current.mapValues(\.origin) == base.displays.mapValues(\.origin), "显示器布局与进入前一致", &results)
+        let modesOK = base.displays.allSatisfy { id, expected in
+            guard let expectedMode = expected.mode else { return true }
+            guard let actualMode = current[id]?.mode else { return false }
+            let ok = actualMode.width == expectedMode.width
+                && actualMode.height == expectedMode.height
+                && actualMode.pixelWidth == expectedMode.pixelWidth
+                && actualMode.pixelHeight == expectedMode.pixelHeight
+                && (actualMode.refreshRate == expectedMode.refreshRate
+                    || (actualMode.refreshRate > 0 && expectedMode.refreshRate > 0 && abs(actualMode.refreshRate - expectedMode.refreshRate) < 0.5))
+            if !ok {
+                Log.info("❌ 物理屏 #\(id) 模式未还原：当前 \(actualMode.label)，进入前 \(expectedMode.label)")
+            }
+            return ok
+        }
+        check(modesOK, "物理屏显示模式（分辨率/HiDPI/刷新率）与进入前一致", &results)
         check(!FileManager.default.fileExists(atPath: VirtualScreen.markerURL.path), "布局记录已清除", &results)
     }
 

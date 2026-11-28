@@ -38,8 +38,8 @@ final class VirtualScreen {
     private var mainSet = false
     /// 配置失败或上线失败的虚拟屏，稳定后再释放
     private var broken: [CGVirtualDisplay] = []
-    /// 进入前各屏原点，用于还原（同时写盘，供异常退出后的下次启动还原）
-    private var savedOrigins: [CGDirectDisplayID: CGPoint] = [:]
+    /// 进入前各屏原点与显示模式，用于还原（同时写盘，供异常退出后的下次启动还原）
+    private var savedDisplays: [CGDirectDisplayID: DisplayConfig.DisplaySnapshot] = [:]
     private var failure: String?
     private(set) var failureCount = 0
 
@@ -71,7 +71,7 @@ final class VirtualScreen {
         if let desired, !recovering {
             return (vd != nil && mainSet && current == desired) ? .active : .entering
         }
-        return (vd != nil || !broken.isEmpty || !savedOrigins.isEmpty || recovering) ? .exiting : .idle
+        return (vd != nil || !broken.isEmpty || !savedDisplays.isEmpty || recovering) ? .exiting : .idle
     }
 
     /// 虚拟屏已就绪时的显示器 ID
@@ -91,7 +91,7 @@ final class VirtualScreen {
     }
 
     /// 清理是否已完成（失败状态下用于提示）
-    var isClean: Bool { vd == nil && broken.isEmpty && savedOrigins.isEmpty && !recovering }
+    var isClean: Bool { vd == nil && broken.isEmpty && savedDisplays.isEmpty && !recovering }
 
     var statusText: String {
         switch phase {
@@ -146,7 +146,7 @@ final class VirtualScreen {
         kick()
     }
 
-    /// 启动时：读回上次未收尾的布局记录并还原
+    /// 启动时：读回上次未收尾的显示记录并还原布局与模式
     func recoverIfNeeded() {
         // 虚拟屏随创建它的进程消失：刚启动时就有 PadDisplay 虚拟屏在线，说明另一个实例还活着，
         // 记录属于它的进行中会话，不能当残留还原（否则会把它的虚拟屏挤离主屏）
@@ -154,14 +154,21 @@ final class VirtualScreen {
             Log.info("⚠️ 另一个 PadDisplay 的虚拟屏仍在线，跳过残留恢复")
             return kick()
         }
-        if let data = try? Data(contentsOf: VirtualScreen.markerURL),
-           let dict = try? JSONSerialization.jsonObject(with: data) as? [String: [Double]] {
-            for (k, v) in dict where v.count == 2 {
-                if let id = UInt32(k) { savedOrigins[id] = CGPoint(x: v[0], y: v[1]) }
+        if let data = try? Data(contentsOf: VirtualScreen.markerURL) {
+            if let decoded = try? JSONDecoder().decode([String: DisplayConfig.DisplaySnapshot].self, from: data) {
+                for (k, snap) in decoded {
+                    if let id = UInt32(k) { savedDisplays[id] = snap }
+                }
+            } else if let legacy = try? JSONSerialization.jsonObject(with: data) as? [String: [Double]] {
+                for (k, v) in legacy where v.count == 2 {
+                    if let id = UInt32(k) {
+                        savedDisplays[id] = DisplayConfig.DisplaySnapshot(originX: v[0], originY: v[1], mode: nil)
+                    }
+                }
             }
         }
-        if !savedOrigins.isEmpty {
-            Log.info("发现上次未收尾的虚拟屏记录，先还原显示器布局")
+        if !savedDisplays.isEmpty {
+            Log.info("发现上次未收尾的虚拟屏记录，先还原显示器布局与模式")
             recovering = true
         }
         kick()
@@ -265,13 +272,13 @@ final class VirtualScreen {
         }
 
         guard let want = recovering ? nil : desired else {
-            // 目标=无：释放虚拟屏 → 还原布局
+            // 目标=无：释放虚拟屏 → 还原布局与显示模式
             if releaseCurrent() { return }
-            if !savedOrigins.isEmpty {
-                let origins = savedOrigins
-                savedOrigins = [:]
+            if !savedDisplays.isEmpty {
+                let snapshots = savedDisplays
+                savedDisplays = [:]
                 try? FileManager.default.removeItem(at: VirtualScreen.markerURL)
-                return runCG(settle: 0.5) { DisplayConfig.restoreOrigins(origins) }
+                return runCG(settle: 0.5) { DisplayConfig.restore(snapshots) }
             }
             if recovering {
                 recovering = false
@@ -292,9 +299,9 @@ final class VirtualScreen {
         }
 
         if vd == nil {
-            if savedOrigins.isEmpty {
-                // 建屏之前记录布局，避免记录到已被新屏打乱的布局
-                savedOrigins = DisplayConfig.snapshotOrigins()
+            if savedDisplays.isEmpty {
+                // 建屏之前记录布局与显示模式，避免记录到已被系统改乱的状态
+                savedDisplays = DisplayConfig.snapshotDisplays()
                 writeMarker()
             }
             waitOnlineTries = 0
@@ -414,7 +421,7 @@ final class VirtualScreen {
     }
 
     private func writeMarker() {
-        let dict = Dictionary(uniqueKeysWithValues: savedOrigins.map { ("\($0.key)", [$0.value.x, $0.value.y]) })
-        try? JSONSerialization.data(withJSONObject: dict).write(to: VirtualScreen.markerURL, options: .atomic)
+        let dict = Dictionary(uniqueKeysWithValues: savedDisplays.map { ("\($0.key)", $0.value) })
+        try? JSONEncoder().encode(dict).write(to: VirtualScreen.markerURL, options: .atomic)
     }
 }

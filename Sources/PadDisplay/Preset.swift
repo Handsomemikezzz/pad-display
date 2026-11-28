@@ -57,6 +57,7 @@ enum DisplayDensity: String, Equatable, CaseIterable, Identifiable {
 
 struct IPadModel: Equatable, Identifiable {
     let id: String
+    let displayProductID: UInt32
     let series: IPadSeries
     let name: String
     let shortName: String
@@ -104,6 +105,7 @@ struct IPadModel: Equatable, Identifiable {
     // MARK: - Air
     static let air11 = IPadModel(
         id: "air-11",
+        displayProductID: 0x0101,
         series: .air,
         name: "iPad Air 11\" / 10.9\"",
         shortName: "Air 11\"",
@@ -115,6 +117,7 @@ struct IPadModel: Equatable, Identifiable {
 
     static let air13 = IPadModel(
         id: "air-13",
+        displayProductID: 0x0102,
         series: .air,
         name: "iPad Air 13\"",
         shortName: "Air 13\"",
@@ -127,6 +130,7 @@ struct IPadModel: Equatable, Identifiable {
     // MARK: - Pro
     static let pro11M4 = IPadModel(
         id: "pro-11-m4",
+        displayProductID: 0x0201,
         series: .pro,
         name: "iPad Pro 11\" (M4+)",
         shortName: "Pro 11\" M4+",
@@ -138,6 +142,7 @@ struct IPadModel: Equatable, Identifiable {
 
     static let pro11M1 = IPadModel(
         id: "pro-11-m1",
+        displayProductID: 0x0202,
         series: .pro,
         name: "iPad Pro 11\" (M1–M2)",
         shortName: "Pro 11\"",
@@ -149,6 +154,7 @@ struct IPadModel: Equatable, Identifiable {
 
     static let pro13M4 = IPadModel(
         id: "pro-13-m4",
+        displayProductID: 0x0203,
         series: .pro,
         name: "iPad Pro 13\" (M4+)",
         shortName: "Pro 13\" M4+",
@@ -160,6 +166,7 @@ struct IPadModel: Equatable, Identifiable {
 
     static let pro129M1 = IPadModel(
         id: "pro-129-m1",
+        displayProductID: 0x0204,
         series: .pro,
         name: "iPad Pro 12.9\" (M1–M2)",
         shortName: "Pro 12.9\"",
@@ -172,6 +179,7 @@ struct IPadModel: Equatable, Identifiable {
     // MARK: - mini
     static let mini8 = IPadModel(
         id: "mini-8",
+        displayProductID: 0x0301,
         series: .mini,
         name: "iPad mini 8.3\"",
         shortName: "mini 8.3\"",
@@ -210,6 +218,7 @@ struct Preset: Equatable, Identifiable {
     var pixelLabel: String { "\(pixelWidth)×\(pixelHeight)" }
 
     var model: IPadModel { IPadModel.named(modelID) ?? .air11 }
+    var displayProductID: UInt32 { model.displayProductID }
 
     /// 同一块虚拟屏上可瞬时切换的备用模式
     var alternate: Preset {

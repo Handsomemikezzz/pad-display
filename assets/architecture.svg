@@ -134,7 +134,7 @@
     <g transform="translate(16, 160)">
       <rect width="288" height="105" rx="8" fill="#082F49" stroke="#38BDF8" stroke-width="1" />
       <text x="12" y="22" class="card-title" fill="#7DD3FC" font-size="12">CGVirtualDisplayBridge (私有桥接)</text>
-      <text x="12" y="44" class="card-body" fill="#E0F2FE">• 专有 VendorID (0x5044) 与独占序列号</text>
+      <text x="12" y="44" class="card-body" fill="#E0F2FE">• 专有 VendorID (0x5044) 与按机型固定序列号</text>
       <text x="12" y="62" class="card-body" fill="#E0F2FE">• 双 HiDPI @2x 模式注册，支持同屏原地切换</text>
       <text x="12" y="80" class="card-body" fill="#E0F2FE">• 最短存活约束 (minLifetime 2.5s) 防崩溃</text>
       <text x="12" y="98" class="card-body" fill="#38EF7D">✓ 绝不触碰物理屏禁用接口，零黑屏隐患</text>

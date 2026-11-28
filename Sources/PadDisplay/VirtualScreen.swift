@@ -20,6 +20,7 @@ final class VirtualScreen {
     }
 
     static let vendorID: UInt32 = 0x5044  // "PD"，与 UUyc companion（0x5555）区分
+    private static let serialSlots: ClosedRange<UInt32> = 1...4
     static let minLifetime: TimeInterval = 2.5
     static let available = NSClassFromString("CGVirtualDisplay") != nil
 
@@ -380,17 +381,26 @@ final class VirtualScreen {
         // 帧缓冲按预设与备用模式的最大尺寸分配，之后切换只改模式不重建屏
         let alt = p.alternate
         let maxW = max(p.pixelWidth, alt.pixelWidth), maxH = max(p.pixelHeight, alt.pixelHeight)
-        let desc = CGVirtualDisplayDescriptor()
-        desc.name = "PadDisplay"  // 显示在 UU 的显示屏列表、系统显示器设置中
-        desc.maxPixelsWide = UInt32(maxW)
-        desc.maxPixelsHigh = UInt32(maxH)
-        desc.sizeInMillimeters = CGSize(width: Double(maxW) / 220 * 25.4, height: Double(maxH) / 220 * 25.4)
-        desc.vendorID = VirtualScreen.vendorID
-        desc.productID = 0x0001
-        // 每次随机序列号：与残留虚拟屏同序列号时 CGVirtualDisplay 会返回 nil
-        desc.serialNum = UInt32.random(in: 1...0xFFFF_FFF0)
-
-        let created: CGVirtualDisplay? = autoreleasepool { CGVirtualDisplay(descriptor: desc) }
+        // 按机型固定 productID，并优先复用固定 serialNum 槽位（1...4 防残留冲突），
+        // 避免每次随机序列号导致 macOS 在 /Library/ColorSync/Profiles/Displays 无限堆积 ICC 配置
+        var created: CGVirtualDisplay?
+        var usedSerial: UInt32 = 1
+        for serial in VirtualScreen.serialSlots {
+            let desc = CGVirtualDisplayDescriptor()
+            desc.name = "PadDisplay"  // 显示在 UU 的显示屏列表、系统显示器设置中
+            desc.maxPixelsWide = UInt32(maxW)
+            desc.maxPixelsHigh = UInt32(maxH)
+            desc.sizeInMillimeters = CGSize(width: Double(maxW) / 220 * 25.4, height: Double(maxH) / 220 * 25.4)
+            desc.vendorID = VirtualScreen.vendorID
+            desc.productID = p.displayProductID
+            desc.serialNum = serial
+            if let d = autoreleasepool(invoking: { CGVirtualDisplay(descriptor: desc) }) {
+                created = d
+                usedSerial = serial
+                break
+            }
+            Log.info("⚠️ 虚拟屏序列号槽位 #\(serial) 冲突，尝试下一个槽位")
+        }
         guard let display = created else {
             Log.info("❌ CGVirtualDisplay 返回 nil")
             return false
@@ -409,7 +419,7 @@ final class VirtualScreen {
         }
         vd = display
         current = p
-        Log.info("✅ 已创建虚拟屏 #\(display.displayID) \(p.shortModelName) · \(p.title) \(p.sizeLabel)pt / \(p.pixelWidth)×\(p.pixelHeight)px")
+        Log.info("✅ 已创建虚拟屏 #\(display.displayID) (pid=0x\(String(p.displayProductID, radix: 16)) sn=\(usedSerial)) \(p.shortModelName) · \(p.title) \(p.sizeLabel)pt / \(p.pixelWidth)×\(p.pixelHeight)px")
         return true
     }
 

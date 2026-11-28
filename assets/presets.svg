@@ -4,17 +4,9 @@
       <stop offset="0%" stop-color="#0B0F17" />
       <stop offset="100%" stop-color="#141E33" />
     </linearGradient>
-    <linearGradient id="cardLg" x1="0%" y1="0%" x2="0%" y2="100%">
+    <linearGradient id="cardBg" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" stop-color="#1E293B" />
       <stop offset="100%" stop-color="#0F172A" />
-    </linearGradient>
-    <linearGradient id="blueGlow" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38BDF8" />
-      <stop offset="100%" stop-color="#2563EB" />
-    </linearGradient>
-    <linearGradient id="purpleGlow" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#C084FC" />
-      <stop offset="100%" stop-color="#7C3AED" />
     </linearGradient>
     <filter id="pShadow" x="-10%" y="-10%" width="120%" height="120%">
       <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.4" />
@@ -24,133 +16,139 @@
   <style>
     .p-title { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; font-size: 20px; font-weight: 700; fill: #FFFFFF; }
     .p-sub { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; font-size: 13px; fill: #94A3B8; }
-    .mode-title { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; font-size: 16px; font-weight: 700; fill: #F8FAFC; }
-    .mode-dim { font-family: "SF Mono", Menlo, monospace; font-size: 13px; font-weight: 600; }
-    .tag { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; font-size: 11px; font-weight: 600; }
-    .text-body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; font-size: 12px; fill: #94A3B8; line-height: 1.5; }
-    .spec-label { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; font-size: 11px; fill: #64748B; }
-    .spec-val { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; font-size: 12px; font-weight: 600; fill: #E2E8F0; }
+    .mode-title { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; font-size: 15px; font-weight: 700; fill: #F8FAFC; }
+    .tag { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; font-size: 10.5px; font-weight: 600; }
+    .spec-label { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; font-size: 11px; font-weight: 600; fill: #94A3B8; }
+    .mode-dim { font-family: "SF Mono", Menlo, monospace; font-size: 11.5px; font-weight: 600; }
+    .text-body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; font-size: 11px; fill: #CBD5E1; }
+    .text-muted { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; font-size: 10.5px; fill: #94A3B8; }
   </style>
 
   <rect width="960" height="480" rx="16" fill="url(#presetsBg)" stroke="#2A374A" stroke-width="1.5" />
 
   <!-- Header -->
-  <g transform="translate(40, 36)">
-    <text class="p-title">精调预设 · 专为 iPhone 比例打磨的 HiDPI 视野</text>
-    <text class="p-sub" y="22">基于 iPhone 16 Pro Max / 15 Pro Max 物理视网膜级 19.5:9 比例推导，绝无黑边与画质折损</text>
+  <g transform="translate(36, 38)">
+    <text class="p-title">现代全面屏 iPad 系列预设 · 专为 iPad 比例打磨的 HiDPI 视野</text>
+    <text class="p-sub" y="22">覆盖 Air / Pro / mini 三大系列，每款提供原生点对点与备用模式同屏秒切</text>
   </g>
 
-  <!-- CARD 1: 大字模式 -->
-  <g transform="translate(40, 85)" filter="url(#pShadow)">
-    <rect width="425" height="360" rx="14" fill="url(#cardLg)" stroke="#38BDF8" stroke-width="1.5" />
-    
-    <!-- Top Bar -->
-    <rect width="425" height="42" rx="14" fill="#0C4A6E" />
-    <rect y="28" width="425" height="14" fill="#0C4A6E" />
-    <text x="18" y="27" class="mode-title" fill="#BAE6FD">进入手机模式 · 大字 (Large)</text>
-    
-    <!-- Tag -->
-    <rect x="325" y="10" width="84" height="22" rx="11" fill="#0369A1" />
-    <text x="367" y="25" fill="#E0F2FE" class="tag" text-anchor="middle">最适单手阅读</text>
+  <!-- CARD 1: iPad Air -->
+  <g transform="translate(36, 86)" filter="url(#pShadow)">
+    <rect width="280" height="364" rx="14" fill="url(#cardBg)" stroke="#38BDF8" stroke-width="1.5" />
+    <rect width="280" height="42" rx="14" fill="#0C4A6E" />
+    <rect y="28" width="280" height="14" fill="#0C4A6E" />
+    <text x="16" y="27" class="mode-title" fill="#BAE6FD">iPad Air 系列</text>
+    <rect x="190" y="10" width="76" height="22" rx="11" fill="#0369A1" />
+    <text x="228" y="25" fill="#E0F2FE" class="tag" text-anchor="middle">59:41 / 4:3</text>
 
-    <!-- Visual Screen Outline comparison -->
-    <g transform="translate(24, 60)">
-      <!-- Mini Phone Mockup -->
-      <rect width="105" height="175" rx="14" fill="#071927" stroke="#0284C7" stroke-width="2" />
-      <rect x="35" y="6" width="35" height="6" rx="3" fill="#000000" />
-      <!-- Content representation: Bigger icons, larger text -->
-      <rect x="10" y="18" width="85" height="10" rx="2" fill="#0284C7" />
-      <rect x="10" y="34" width="85" height="45" rx="4" fill="#0F3556" />
-      <!-- Big text lines -->
-      <line x1="18" y1="46" x2="70" y2="46" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" />
-      <line x1="18" y1="56" x2="80" y2="56" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" />
-      <line x1="18" y1="66" x2="55" y2="66" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" />
-
-      <rect x="10" y="86" width="85" height="45" rx="4" fill="#0F3556" />
-      <line x1="18" y1="98" x2="75" y2="98" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" />
-      <line x1="18" y1="108" x2="60" y2="108" stroke="#38BDF8" stroke-width="3" stroke-linecap="round" />
-
-      <rect x="10" y="138" width="85" height="26" rx="4" fill="#0369A1" />
-      <text x="52" y="155" fill="#FFFFFF" font-size="8" font-family="sans-serif" font-weight="bold" text-anchor="middle">大号触控按钮</text>
+    <!-- Horizontal iPad Air Mockup -->
+    <g transform="translate(68, 56)">
+      <rect width="144" height="98" rx="10" fill="#071927" stroke="#0284C7" stroke-width="2" />
+      <rect x="6" y="6" width="132" height="86" rx="6" fill="#0B2239" />
+      <rect x="10" y="10" width="124" height="7" rx="2" fill="#0284C7" />
+      <rect x="10" y="21" width="58" height="52" rx="3" fill="#0F3556" />
+      <line x1="16" y1="30" x2="58" y2="30" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" />
+      <line x1="16" y1="39" x2="52" y2="39" stroke="#7DD3FC" stroke-width="2" stroke-linecap="round" />
+      <line x1="16" y1="48" x2="44" y2="48" stroke="#7DD3FC" stroke-width="2" stroke-linecap="round" />
+      <rect x="74" y="21" width="60" height="52" rx="3" fill="#0F3556" />
+      <line x1="80" y1="30" x2="122" y2="30" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" />
+      <line x1="80" y1="39" x2="114" y2="39" stroke="#7DD3FC" stroke-width="2" stroke-linecap="round" />
+      <rect x="34" y="78" width="76" height="10" rx="4" fill="#0369A1" />
     </g>
 
-    <!-- Specs List -->
-    <g transform="translate(150, 60)">
-      <text class="spec-label">逻辑分辨率 (Points):</text>
-      <text y="20" class="mode-dim" fill="#38BDF8">660 × 1434 pt (@2x)</text>
+    <g transform="translate(16, 174)">
+      <text class="spec-label">Air 11" / 10.9" (Air 4/5 · M2/M3 · iPad 10/11)</text>
+      <text y="18" class="mode-dim" fill="#38BDF8">原生 1180×820 pt · 2360×1640</text>
+      <text y="36" class="text-body">更多空间 1416×984 pt (2832×1968)</text>
 
-      <text y="50" class="spec-label">物理渲染像素 (Pixels):</text>
-      <text y="70" class="mode-dim" fill="#E2E8F0">1320 × 2868 px (HiDPI)</text>
+      <line x1="0" y1="52" x2="248" y2="52" stroke="#1E293B" stroke-width="1" />
 
-      <text y="100" class="spec-label">刷新率与色彩:</text>
-      <text y="120" class="spec-val">60Hz · sRGB / P3 广色域</text>
+      <text y="72" class="spec-label">Air 13" (Air M2 / M3) · 4:3</text>
+      <text y="90" class="mode-dim" fill="#38BDF8">原生 1366×1024 pt · 2732×2048</text>
+      <text y="108" class="text-body">更多空间 1640×1230 pt (3280×2460)</text>
 
-      <text y="150" class="spec-label">推荐应用场景:</text>
-      <text y="172" class="text-body" fill="#CBD5E1">• 微信、飞书、钉钉移动查看回复</text>
-      <text y="192" class="text-body" fill="#CBD5E1">• 邮件通读、终端 CLI 监控与运维</text>
-      <text y="212" class="text-body" fill="#CBD5E1">• 躺平或路上单手快速处理突发工作</text>
+      <line x1="0" y1="126" x2="248" y2="126" stroke="#1E293B" stroke-width="1" />
+      <text y="148" class="text-muted">💡 60Hz HiDPI @2x · 主流全面屏点对点</text>
+      <text y="166" class="text-muted">   支持原生与更多空间 1.2× 同屏秒切</text>
     </g>
-
-    <line x1="20" y1="300" x2="405" y2="300" stroke="#1E293B" stroke-width="1" />
-    <text x="20" y="324" class="text-body" fill="#94A3B8">💡 特点：字体最大，点按最准，视力友好；少数超宽应用窗口需微调。</text>
   </g>
 
-  <!-- CARD 2: 标准模式 -->
-  <g transform="translate(495, 85)" filter="url(#pShadow)">
-    <rect width="425" height="360" rx="14" fill="url(#cardLg)" stroke="#A855F7" stroke-width="1.5" />
+  <!-- CARD 2: iPad Pro -->
+  <g transform="translate(340, 86)" filter="url(#pShadow)">
+    <rect width="280" height="364" rx="14" fill="url(#cardBg)" stroke="#A855F7" stroke-width="1.5" />
+    <rect width="280" height="42" rx="14" fill="#4C1D95" />
+    <rect y="28" width="280" height="14" fill="#4C1D95" />
+    <text x="16" y="27" class="mode-title" fill="#F3E8FF">iPad Pro 系列</text>
+    <rect x="184" y="10" width="82" height="22" rx="11" fill="#7C3AED" />
+    <text x="225" y="25" fill="#F3E8FF" class="tag" text-anchor="middle">1.45:1 / 4:3</text>
 
-    <!-- Top Bar -->
-    <rect width="425" height="42" rx="14" fill="#4C1D95" />
-    <rect y="28" width="425" height="14" fill="#4C1D95" />
-    <text x="18" y="27" class="mode-title" fill="#F3E8FF">进入手机模式 · 标准 (Standard)</text>
-
-    <!-- Tag -->
-    <rect x="325" y="10" width="84" height="22" rx="11" fill="#7C3AED" />
-    <text x="367" y="25" fill="#F3E8FF" class="tag" text-anchor="middle">高信息密度</text>
-
-    <!-- Visual Screen Outline comparison -->
-    <g transform="translate(24, 60)">
-      <!-- Mini Phone Mockup -->
-      <rect width="105" height="175" rx="14" fill="#170C27" stroke="#7C3AED" stroke-width="2" />
-      <rect x="35" y="6" width="35" height="6" rx="3" fill="#000000" />
-      <!-- Content representation: Higher density, more windows -->
-      <rect x="8" y="18" width="89" height="8" rx="2" fill="#6D28D9" />
-      
-      <rect x="8" y="30" width="42" height="60" rx="3" fill="#2E1065" />
-      <line x1="12" y1="40" x2="42" y2="40" stroke="#C084FC" stroke-width="1.5" />
-      <line x1="12" y1="46" x2="38" y2="46" stroke="#C084FC" stroke-width="1.5" />
-      <line x1="12" y1="52" x2="45" y2="52" stroke="#C084FC" stroke-width="1.5" />
-
-      <rect x="54" y="30" width="43" height="60" rx="3" fill="#2E1065" />
-      <line x1="58" y1="40" x2="88" y2="40" stroke="#C084FC" stroke-width="1.5" />
-      <line x1="58" y1="46" x2="82" y2="46" stroke="#C084FC" stroke-width="1.5" />
-
-      <rect x="8" y="96" width="89" height="42" rx="3" fill="#3B0764" />
-      <line x1="14" y1="106" x2="74" y2="106" stroke="#C084FC" stroke-width="1.5" />
-      <line x1="14" y1="114" x2="80" y2="114" stroke="#C084FC" stroke-width="1.5" />
-
-      <rect x="8" y="144" width="89" height="22" rx="3" fill="#581C87" />
-      <text x="52" y="159" fill="#FFFFFF" font-size="7" font-family="sans-serif" text-anchor="middle">多窗口完整容纳</text>
+    <!-- Horizontal iPad Pro Mockup -->
+    <g transform="translate(64, 56)">
+      <rect width="152" height="98" rx="10" fill="#170C27" stroke="#7C3AED" stroke-width="2" />
+      <rect x="5" y="5" width="142" height="88" rx="6" fill="#201138" />
+      <rect x="9" y="9" width="134" height="7" rx="2" fill="#6D28D9" />
+      <rect x="9" y="20" width="42" height="54" rx="3" fill="#2E1065" />
+      <line x1="14" y1="29" x2="44" y2="29" stroke="#C084FC" stroke-width="2" stroke-linecap="round" />
+      <line x1="14" y1="37" x2="40" y2="37" stroke="#C084FC" stroke-width="1.5" stroke-linecap="round" />
+      <rect x="55" y="20" width="88" height="54" rx="3" fill="#3B0764" />
+      <line x1="62" y1="29" x2="130" y2="29" stroke="#E9D5FF" stroke-width="2" stroke-linecap="round" />
+      <line x1="62" y1="38" x2="120" y2="38" stroke="#C084FC" stroke-width="1.5" stroke-linecap="round" />
+      <line x1="62" y1="47" x2="108" y2="47" stroke="#C084FC" stroke-width="1.5" stroke-linecap="round" />
+      <rect x="34" y="79" width="84" height="10" rx="4" fill="#581C87" />
     </g>
 
-    <!-- Specs List -->
-    <g transform="translate(150, 60)">
-      <text class="spec-label">逻辑分辨率 (Points):</text>
-      <text y="20" class="mode-dim" fill="#C084FC">800 × 1738 pt (@2x)</text>
+    <g transform="translate(16, 174)">
+      <text class="spec-label">Pro 11" (M4+ / M1–M2) · 1.45:1 / 1.43:1</text>
+      <text y="18" class="mode-dim" fill="#C084FC">M4+: 1210×834 · 更多空间 1452×1000</text>
+      <text y="36" class="text-body">M1–M2: 1194×834 · 更多空间 1432×1000</text>
 
-      <text y="50" class="spec-label">物理渲染像素 (Pixels):</text>
-      <text y="70" class="mode-dim" fill="#E2E8F0">1600 × 3476 px (HiDPI)</text>
+      <line x1="0" y1="52" x2="248" y2="52" stroke="#1E293B" stroke-width="1" />
 
-      <text y="100" class="spec-label">刷新率与色彩:</text>
-      <text y="120" class="spec-val">60Hz · sRGB / P3 广色域</text>
+      <text y="72" class="spec-label">Pro 13" M4+ / 12.9" M1–M2 · 4:3</text>
+      <text y="90" class="mode-dim" fill="#C084FC">M4+: 1376×1032 · 更多空间 1648×1236</text>
+      <text y="108" class="text-body">12.9": 1366×1024 · 更多空间 1640×1230</text>
 
-      <text y="150" class="spec-label">推荐应用场景:</text>
-      <text y="172" class="text-body" fill="#CBD5E1">• 浏览器网页完整浏览（媲美 iPad 竖屏）</text>
-      <text y="192" class="text-body" fill="#CBD5E1">• IDE 代码查看、两栏分屏对比</text>
-      <text y="212" class="text-body" fill="#CBD5E1">• 几乎所有 macOS 原生窗口无缝容纳</text>
+      <line x1="0" y1="126" x2="248" y2="126" stroke="#1E293B" stroke-width="1" />
+      <text y="148" class="text-muted">💡 多窗口 IDE 与分屏对比最佳拍档</text>
+      <text y="166" class="text-muted">   精确匹配 2018–2025 全代际全面屏</text>
+    </g>
+  </g>
+
+  <!-- CARD 3: iPad mini -->
+  <g transform="translate(644, 86)" filter="url(#pShadow)">
+    <rect width="280" height="364" rx="14" fill="url(#cardBg)" stroke="#10B981" stroke-width="1.5" />
+    <rect width="280" height="42" rx="14" fill="#064E3B" />
+    <rect y="28" width="280" height="14" fill="#064E3B" />
+    <text x="16" y="27" class="mode-title" fill="#D1FAE5">iPad mini 系列</text>
+    <rect x="194" y="10" width="72" height="22" rx="11" fill="#059669" />
+    <text x="230" y="25" fill="#ECFDF5" class="tag" text-anchor="middle">3:2 便携</text>
+
+    <!-- Horizontal iPad mini Mockup -->
+    <g transform="translate(76, 60)">
+      <rect width="128" height="88" rx="10" fill="#051F17" stroke="#10B981" stroke-width="2" />
+      <rect x="6" y="6" width="116" height="76" rx="6" fill="#0A2E23" />
+      <rect x="10" y="10" width="108" height="7" rx="2" fill="#059669" />
+      <rect x="10" y="21" width="108" height="42" rx="4" fill="#064E3B" />
+      <line x1="18" y1="32" x2="88" y2="32" stroke="#34D399" stroke-width="3" stroke-linecap="round" />
+      <line x1="18" y1="43" x2="104" y2="43" stroke="#6EE7B7" stroke-width="2.5" stroke-linecap="round" />
+      <line x1="18" y1="54" x2="72" y2="54" stroke="#6EE7B7" stroke-width="2.5" stroke-linecap="round" />
+      <rect x="34" y="68" width="60" height="9" rx="4" fill="#047857" />
     </g>
 
-    <line x1="20" y1="300" x2="405" y2="300" stroke="#1E293B" stroke-width="1" />
-    <text x="20" y="324" class="text-body" fill="#94A3B8">💡 特点：视野宽阔，应用兼容性极佳，兼顾精致细腻与高屏效。</text>
+    <g transform="translate(16, 174)">
+      <text class="spec-label">iPad mini 8.3" (mini 6 / A17 Pro) · 3:2</text>
+      <text y="20" class="spec-label">原生点对点 (HiDPI @2x):</text>
+      <text y="38" class="mode-dim" fill="#34D399">1133×744 pt (2266×1488 px)</text>
+
+      <line x1="0" y1="56" x2="248" y2="56" stroke="#1E293B" stroke-width="1" />
+
+      <text y="76" class="spec-label">舒适大字 (0.85× 同屏秒切):</text>
+      <text y="94" class="mode-dim" fill="#34D399">964×632 pt (1928×1264 px)</text>
+      <text y="112" class="text-body">字体与按钮更大，触控点按更精准</text>
+
+      <line x1="0" y1="126" x2="248" y2="126" stroke="#1E293B" stroke-width="1" />
+      <text y="148" class="text-muted">💡 随身便携单手控 Mac 首选</text>
+      <text y="166" class="text-muted">   8.3 寸小屏依然保持清晰锐利可读</text>
+    </g>
   </g>
 </svg>

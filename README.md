@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/banner.jpg" alt="Pocket Mac Banner" width="100%" style="border-radius: 12px; margin-bottom: 20px;">
+<img src="assets/banner.jpg" alt="PadDisplay Banner" width="100%" style="border-radius: 12px; margin-bottom: 20px;">
 
-# 📱 Pocket Mac
+# 🖥️ PadDisplay
 
 **一键在 Mac 上开启 iPad 满屏虚拟显示器 · 专为现代全面屏 iPad（Air / Pro / mini）打造的 HiDPI 远程伴侣**
 
@@ -14,9 +14,9 @@
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg?style=for-the-badge)](CONTRIBUTING.md)
 
 <p align="center">
-  <a href="#-为什么需要-pocket-mac">项目背景</a> •
+  <a href="#-为什么需要-paddisplay">项目背景</a> •
   <a href="#-工作流程">工作流程</a> •
-  <a href="#-两档-hidpi-精调预设">预设规格</a> •
+  <a href="#-现代全面屏-ipad-系列预设">预设规格</a> •
   <a href="#-系统架构与安全机制">架构安全</a> •
   <a href="#-快速开始">快速开始</a> •
   <a href="#-横向方案对比">方案对比</a> •
@@ -28,7 +28,7 @@
 
 ---
 
-## 💡 为什么需要 Pocket Mac？
+## 💡 为什么需要 PadDisplay？
 
 日常外出或离座时，我们常常需要用 iPad 通过 UU 远程连接 Mac 处理工作（写代码、看文档、执行脚本或审批流程）。但在 iPad 上远程桌面常常面临两个痛点：
 
@@ -37,7 +37,7 @@
    - **硬件 HDMI 诱骗插头 (Dummy Plug)**：无法随身携带，且只支持常见 16:9 分辨率，无法按不同 iPad 型号点对点适配。
    - **第三方重型工具**：依赖复杂的系统辅助权限、内核驱动或频繁修改物理屏，甚至在崩溃时导致物理显示器全黑无法复原。
 
-**Pocket Mac 彻底解决了这些问题**：只需在菜单栏弹出卡片中选择你的 iPad 型号（支持 **Air / Pro / mini** 三大现代全面屏系列），即可在 macOS 中瞬时建立一块点对点比例的 HiDPI 虚拟屏，并自动适配 Dock 位置；iPad 端打开 UU 远程即可享受无黑边满屏 macOS 桌面！
+**PadDisplay 彻底解决了这些问题**：只需在菜单栏弹出卡片中选择你的 iPad 型号（支持 **Air / Pro / mini** 三大现代全面屏系列），即可在 macOS 中瞬时建立一块点对点比例的 HiDPI 虚拟屏，并自动适配 Dock 位置；iPad 端打开 UU 远程即可享受无黑边满屏 macOS 桌面！
 
 ---
 
@@ -73,7 +73,7 @@
 ## 📐 现代全面屏 iPad 系列预设
 
 <div align="center">
-  <img src="assets/presets.svg" alt="Pocket Mac 预设对比" width="100%">
+  <img src="assets/presets.svg" alt="PadDisplay 预设对比" width="100%">
 </div>
 
 | 系列 | 机型 | 适用代际 | 屏幕比例 | 原生点对点（HiDPI @2x） | 备用模式（同屏秒切） |
@@ -95,7 +95,7 @@
 </div>
 
 ### 1. 目标状态收敛型状态机 (`VirtualScreen.swift`)
-PadDisplay（原 Pocket Mac）状态机采用单向目标收敛模型：
+PadDisplay 状态机采用单向目标收敛模型：
 ```
 [ idle ] ──(enter)──> [ entering ] ──(stable)──> [ active ] ──(exit)──> [ exiting ] ──> [ idle ]
 ```

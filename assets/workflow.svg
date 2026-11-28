@@ -34,37 +34,34 @@
     .wf-sub { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; font-size: 12px; fill: #94A3B8; }
     .step-num { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; font-size: 13px; font-weight: 800; fill: #FFFFFF; text-anchor: middle; }
     .step-title { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; font-size: 14px; font-weight: 600; fill: #F1F5F9; }
-    .step-desc { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; font-size: 11px; fill: #94A3B8; line-height: 1.45; }
-    .code-pill { font-family: "SF Mono", Menlo, monospace; font-size: 10px; fill: #38BDF8; }
+    .step-desc { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif; font-size: 11px; fill: #94A3B8; }
   </style>
 
   <rect width="960" height="360" rx="16" fill="url(#wfBg)" stroke="#334155" stroke-width="1.2" />
 
   <!-- Header -->
   <g transform="translate(36, 32)">
-    <text class="wf-title">使用工作流 · 极简四步掌控全功能 macOS</text>
+    <text class="wf-title">使用工作流 · 极简四步开启 iPad 满屏 macOS</text>
     <text class="wf-sub" y="20">不需要任何驱动安装与辅助权限，打开即用，随时优雅撤出</text>
   </g>
 
   <!-- STEP 1 -->
   <g transform="translate(36, 75)" filter="url(#wfShadow)">
     <rect width="205" height="245" rx="12" fill="url(#stepGrad)" stroke="#38BDF8" stroke-width="1.2" />
-    <!-- Step Badge -->
     <rect x="14" y="14" width="28" height="28" rx="14" fill="url(#neonCyan)" />
     <text x="28" y="32" class="step-num">1</text>
-    
-    <text x="14" y="66" class="step-title">启动 Pocket Mac</text>
+
+    <text x="14" y="66" class="step-title">启动 PadDisplay</text>
     <text x="14" y="90" class="step-desc">常驻菜单栏，原生</text>
-    <text x="14" y="106" class="step-desc">iPhone 图标即刻就绪。</text>
+    <text x="14" y="106" class="step-desc">iPad 图标即刻就绪。</text>
     <text x="14" y="122" class="step-desc">仅占用微量内存，</text>
     <text x="14" y="138" class="step-desc">零后台常驻守护进程。</text>
 
-    <!-- Mini Visual -->
     <g transform="translate(14, 160)">
       <rect width="177" height="65" rx="6" fill="#0B132B" stroke="#1E293B" />
       <text x="10" y="22" fill="#64748B" font-size="10" font-family="sans-serif">菜单栏常驻状态：</text>
       <circle cx="22" cy="42" r="8" fill="#0284C7" />
-      <text x="36" y="46" fill="#E2E8F0" font-size="11" font-family="sans-serif">Pocket Mac: 就绪</text>
+      <text x="36" y="46" fill="#E2E8F0" font-size="11" font-family="sans-serif">PadDisplay: 就绪</text>
     </g>
   </g>
 
@@ -74,17 +71,16 @@
     <rect x="14" y="14" width="28" height="28" rx="14" fill="url(#neonGreen)" />
     <text x="28" y="32" class="step-num">2</text>
 
-    <text x="14" y="66" class="step-title">一键进入手机模式</text>
-    <text x="14" y="90" class="step-desc">点击菜单预设：</text>
-    <text x="14" y="108" class="step-desc">▪ 大字模式 (660×1434)</text>
-    <text x="14" y="126" class="step-desc">▪ 标准模式 (800×1738)</text>
-    <text x="14" y="144" class="step-desc">瞬时生成专属 HiDPI 屏</text>
+    <text x="14" y="66" class="step-title">卡片面板选 iPad 机型</text>
+    <text x="14" y="90" class="step-desc">Air / Pro / mini 分组选择，</text>
+    <text x="14" y="106" class="step-desc">支持两档 HiDPI 密度：</text>
+    <text x="14" y="124" class="step-desc">▪ 原生点对点 / 更多空间</text>
+    <text x="14" y="140" class="step-desc">▪ 舒适大字 (mini 专属)</text>
 
-    <!-- Mini Visual -->
     <g transform="translate(14, 160)">
       <rect width="177" height="65" rx="6" fill="#06281E" stroke="#10B981" stroke-width="0.8" />
       <text x="10" y="24" fill="#6EE7B7" font-size="11" font-family="sans-serif" font-weight="600">✓ 虚拟屏平移至 (0,0)</text>
-      <text x="10" y="44" fill="#A7F3D0" font-size="10" font-family="sans-serif">成为 macOS 唯一主屏幕</text>
+      <text x="10" y="44" fill="#A7F3D0" font-size="10" font-family="sans-serif">自动避让侧边/底部 Dock</text>
     </g>
   </g>
 
@@ -94,17 +90,16 @@
     <rect x="14" y="14" width="28" height="28" rx="14" fill="url(#neonPurple)" />
     <text x="28" y="32" class="step-num">3</text>
 
-    <text x="14" y="66" class="step-title">手机连入自由操作</text>
-    <text x="14" y="90" class="step-desc">iPhone 打开 UU 远程</text>
-    <text x="14" y="106" class="step-desc">在显示器中选择虚拟屏：</text>
-    <text x="14" y="124" class="step-desc">全屏点对点 19.5:9 满屏，</text>
+    <text x="14" y="66" class="step-title">iPad 连入满屏操控</text>
+    <text x="14" y="90" class="step-desc">iPad 打开 UU 远程</text>
+    <text x="14" y="106" class="step-desc">选择「PadDisplay」虚拟屏：</text>
+    <text x="14" y="124" class="step-desc">4:3 / 59:41 / 3:2 满屏，</text>
     <text x="14" y="140" class="step-desc">无黑边、无拉伸、超清！</text>
 
-    <!-- Mini Visual -->
     <g transform="translate(14, 160)">
       <rect width="177" height="65" rx="6" fill="#1B112A" stroke="#9333EA" stroke-width="0.8" />
-      <text x="10" y="24" fill="#E9D5FF" font-size="11" font-family="sans-serif" font-weight="600">📱 沉浸式竖屏桌面</text>
-      <text x="10" y="44" fill="#C084FC" font-size="10" font-family="sans-serif">全键盘与多点触控支持</text>
+      <text x="10" y="24" fill="#E9D5FF" font-size="11" font-family="sans-serif" font-weight="600">🖥️ 沉浸式 HiDPI 桌面</text>
+      <text x="10" y="44" fill="#C084FC" font-size="10" font-family="sans-serif">同屏秒切密度，无需重连</text>
     </g>
   </g>
 
@@ -115,16 +110,15 @@
     <text x="28" y="32" class="step-num">4</text>
 
     <text x="14" y="66" class="step-title">随时一键安全退出</text>
-    <text x="14" y="90" class="step-desc">四种撤出通道任选：</text>
-    <text x="14" y="106" class="step-desc">❶ 虚拟屏常驻悬浮退出钮</text>
-    <text x="14" y="122" class="step-desc">❷ 菜单栏 › 退出手机模式</text>
-    <text x="14" y="138" class="step-desc">❸ 快捷键 ⌃⌥⌘9</text>
+    <text x="14" y="90" class="step-desc">三种撤出通道任选：</text>
+    <text x="14" y="108" class="step-desc">❶ 菜单栏卡片 › 退出虚拟屏</text>
+    <text x="14" y="124" class="step-desc">❷ 全局快捷键 ⌃⌥⌘9</text>
+    <text x="14" y="140" class="step-desc">❸ 直接退出应用自动回收</text>
 
-    <!-- Mini Visual -->
     <g transform="translate(14, 160)">
       <rect width="177" height="65" rx="6" fill="#2E1307" stroke="#EA580C" stroke-width="0.8" />
-      <text x="10" y="22" fill="#FDBA74" font-size="10" font-family="sans-serif">二次确认防误触 (3s)</text>
-      <text x="10" y="44" fill="#FED7AA" font-size="10" font-family="sans-serif">自动还原原点至物理屏</text>
+      <text x="10" y="24" fill="#FDBA74" font-size="10.5" font-family="sans-serif" font-weight="600">自动还原物理屏布局</text>
+      <text x="10" y="44" fill="#FED7AA" font-size="10" font-family="sans-serif">进程退出即零残留销毁</text>
     </g>
   </g>
 </svg>

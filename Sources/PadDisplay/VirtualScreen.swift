@@ -6,7 +6,7 @@
 //   - 事务超时（CGError 1014 / cannotComplete）→ 进入保护状态，不再做任何拓扑变化
 //   - 虚拟屏的模式列表创建后不改（不重新 applySettings）；GUI 主线程不能调 CGCompleteDisplayConfiguration（放 cgQueue）
 // 相对上游的修改：不禁用物理屏；建屏前记录布局；上线超时、设主屏失败都视为失败并清理回干净状态；
-// 每块屏带「预设 + 备用模式（如 iPhone 临时宽屏 / iPad 原生与更多空间互切）」两个 HiDPI 模式，用显示配置事务在两者间切换。
+// 每块屏带「预设 + 备用模式（iPad 原生与更多空间 / 舒适大字互切）」两个 HiDPI 模式，用显示配置事务在两者间切换。
 // 虚拟屏生命周期绑定本进程：进程退出或被杀时系统自动移除虚拟屏，主屏回到物理屏。
 import CGVirtualDisplayBridge
 import CoreGraphics
@@ -348,7 +348,7 @@ final class VirtualScreen {
             }
         }
 
-        // 同一块屏内模式切换（如 iPhone 临时宽屏 / iPad 原生↔更多空间）
+        // 同一块屏内模式切换（iPad 原生↔更多空间 / 舒适大字）
         if let d = vd {
             let id = d.displayID
             let target = targetMode(want)

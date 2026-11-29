@@ -11,6 +11,7 @@ import Carbon.HIToolbox
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let screen = VirtualScreen()
     var statusBar: StatusBarController?
+    var physicalOverlay: PhysicalScreenOverlay?
     private var hotKeyRef: EventHotKeyRef?
     private var terminating = false
 
@@ -27,6 +28,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         screen.onChange = { [weak self] in self?.stateChanged() }
         statusBar = StatusBarController(screen: screen)
+        let automatedTest = args.contains("--selftest") || args.contains("--selftest-all") || args.contains("--stress")
+        if !automatedTest {
+            physicalOverlay = PhysicalScreenOverlay(screen: screen)
+        }
         installHotkey()
         observeSystem()
         DisplayConfig.logAll("启动时")
@@ -54,6 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func stateChanged() {
         statusBar?.refresh()
+        physicalOverlay?.refresh()
     }
 
     /// 两个实例会各建一块虚拟屏、争抢主屏，还共用同一份布局记录，只保留先启动的那个。
@@ -80,6 +86,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let finish = {
             guard !done else { return }
             done = true
+            self.physicalOverlay?.hideAll()
             Log.info("退出 PadDisplay")
             NSApp.terminate(nil)
         }

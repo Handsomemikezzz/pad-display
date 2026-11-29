@@ -128,6 +128,13 @@ final class AppViewModel: ObservableObject {
         render(view: PopoverView(model: proVM), to: dir.appendingPathComponent("popover-pro.png"))
 
         render(view: PopoverView(model: activeVM), appearance: .darkAqua, to: dir.appendingPathComponent("popover-dark.png"))
+
+        let cardVM = ReturnCardViewModel(
+            modelTitle: "Air 11\" · 更多空间",
+            specDetail: "1416×984 pt · 2832×1968 px"
+        )
+        render(view: ReturnCardView(model: cardVM), appearance: .aqua, to: dir.appendingPathComponent("return-card-light.png"))
+        render(view: ReturnCardView(model: cardVM), appearance: .darkAqua, to: dir.appendingPathComponent("return-card-dark.png"))
     }
 
     private static func render<V: View>(view: V, appearance: NSAppearance.Name = .aqua, to url: URL) {

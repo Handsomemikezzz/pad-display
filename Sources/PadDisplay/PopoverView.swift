@@ -153,7 +153,7 @@ final class AppViewModel: ObservableObject {
 
 // MARK: - 自适应浅/深色主题调色板（参考图 2 薄荷绿 + 卡片风）
 
-private struct Palette {
+struct Palette {
     let dark: Bool
 
     var canvas: Color { dark ? Color(red: 0.10, green: 0.11, blue: 0.11) : Color(red: 0.955, green: 0.968, blue: 0.962) }
@@ -229,7 +229,7 @@ struct PopoverView: View {
                     .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(p.border, lineWidth: 1))
             }
             .buttonStyle(.plain)
-            .help("打开日志")
+            .help("查看运行日志")
         }
     }
 

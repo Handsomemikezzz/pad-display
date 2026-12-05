@@ -28,8 +28,9 @@ final class StatusBarController: NSObject, NSPopoverDelegate {
             Log.info("面板：退出虚拟屏")
             self?.screen.exit()
         }
-        viewModel.onOpenLog = {
-            NSWorkspace.shared.open(Log.url)
+        viewModel.onOpenLog = { [weak self] in
+            self?.closePopover()
+            LogWindowController.shared.show()
         }
         viewModel.onQuit = { [weak self] in
             self?.closePopover()

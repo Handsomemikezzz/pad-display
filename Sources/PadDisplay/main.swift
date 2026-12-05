@@ -4,6 +4,7 @@
 //      PadDisplay --stress <轮数>                      随机进入/切换备用模式/切换预设/退出，结束后校验已还原
 //      PadDisplay --enter <preset-id> [--alt] [--exit-after <秒>]   启动即进入虚拟屏（如 air-11-native / pro-13-m4-native / mini-8-native）
 //      PadDisplay --popover-preview <目录>           离屏导出状态栏弹出面板快照 PNG（不建虚拟屏）
+//      PadDisplay --log-preview <目录>               离屏导出运行日志窗口快照 PNG（不建虚拟屏、不读写日志）
 import AppKit
 import Carbon.HIToolbox
 
@@ -16,10 +17,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var terminating = false
 
     func applicationDidFinishLaunching(_ note: Notification) {
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--log-preview"), i + 1 < args.count {
+            LogWindowController.renderPreviewPNGs(to: URL(fileURLWithPath: args[i + 1]))
+            exit(0)
+        }
         Log.rotateIfNeeded()
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
         Log.info("启动 PadDisplay \(version)，CGVirtualDisplay 可用：\(VirtualScreen.available)")
-        let args = CommandLine.arguments
         if let i = args.firstIndex(of: "--popover-preview"), i + 1 < args.count {
             AppViewModel.renderPreviewPNGs(to: URL(fileURLWithPath: args[i + 1]))
             exit(0)

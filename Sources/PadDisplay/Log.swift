@@ -2,6 +2,8 @@
 import Foundation
 
 enum Log {
+    static let didAppendNotification = Notification.Name("PadDisplay.logDidAppend")
+    static let lineUserInfoKey = "line"
     static let url = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("Logs/PadDisplay.log")
     private static let maxSize = 1_000_000
@@ -21,6 +23,13 @@ enum Log {
             try? h.close()
         } else {
             try? data.write(to: url)
+        }
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(
+                name: didAppendNotification,
+                object: nil,
+                userInfo: [lineUserInfoKey: line]
+            )
         }
     }
 
